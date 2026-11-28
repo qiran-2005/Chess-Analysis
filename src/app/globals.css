@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+:root {
+  --bg-main: #302e2b;
+  --bg-panel: #262421;
+  --border-subtle: #3c3a37;
+  --green-primary: #81b64c;
+  --green-hover: #95cc5c;
+  --text-primary: #ffffff;
+  --text-secondary: #a0a0a0;
+  --text-muted: #7a7a7a;
+}
+
+@theme inline {
+  --color-background: var(--bg-main);
+  --color-foreground: var(--text-primary);
+}
+
+body {
+  background: var(--bg-main);
+  color: var(--text-primary);
+  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  overflow-x: hidden;
+}
+
+/* Scrollbar styling for the dark theme */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-panel);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-subtle);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #4a4845;
+}
+
+/* Load PGN button */
+.load-pgn-btn {
+  background-color: #81b64c;
+}
+.load-pgn-btn:hover {
+  background-color: #95cc5c;
+}
