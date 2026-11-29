@@ -82,9 +82,14 @@ export default function BoardArea({
     ? { name: blackName, elo: blackElo, color: "b" as const }
     : { name: whiteName, elo: whiteElo, color: "w" as const };
 
+  const isRetryActive = Boolean(retryState?.active);
+  const isCheckmateMove = Boolean(!isRetryActive && currentMove?.san.endsWith("#"));
+
   // Calculate Eval Bar fill percentage (0 to 100)
   let whitePercent = 50;
-  if (evalMate !== null && evalMate !== undefined) {
+  if (isCheckmateMove && currentMove) {
+    whitePercent = currentMove.color === "w" ? 100 : 0;
+  } else if (evalMate !== null && evalMate !== undefined) {
     whitePercent = evalMate > 0 ? 100 : 0;
   } else if (evalCp !== null && evalCp !== undefined) {
     const e = 1 / (1 + Math.exp(-0.004 * evalCp));
@@ -93,14 +98,17 @@ export default function BoardArea({
 
   // Format score label
   let scoreLabel = "0.0";
-  if (evalMate !== null && evalMate !== undefined) {
+  if (isCheckmateMove && currentMove) {
+    scoreLabel = currentMove.color === "w" ? "1-0" : "0-1";
+  } else if (evalMate !== null && evalMate !== undefined) {
     scoreLabel = `M${Math.abs(evalMate)}`;
   } else if (evalCp !== null && evalCp !== undefined) {
     scoreLabel = (Math.abs(evalCp) / 100).toFixed(1);
   }
 
-  const isWhiteAhead =
-    evalMate !== null && evalMate !== undefined
+  const isWhiteAhead = isCheckmateMove && currentMove
+    ? currentMove.color === "w"
+    : evalMate !== null && evalMate !== undefined
       ? evalMate > 0
       : (evalCp ?? 0) >= 0;
 
@@ -115,7 +123,6 @@ export default function BoardArea({
 
   const labelTextColor = isWhiteAhead ? "text-[#403d39]" : "text-[#ffffff]";
 
-  const isRetryActive = Boolean(retryState?.active);
   const displayFen = isRetryActive
     ? retryState?.attemptedFen || currentMove?.fenBefore || fen
     : fen;

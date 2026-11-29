@@ -61,6 +61,7 @@ interface ReviewPanelProps {
   onSelectPly: (ply: number) => void;
   onStartAnalysis: () => void;
   onCancelAnalysis: () => void;
+  userColor?: "w" | "b";
 }
 
 interface MoveRow {
@@ -99,6 +100,7 @@ export default function ReviewPanel({
   onSelectPly,
   onStartAnalysis,
   onCancelAnalysis,
+  userColor,
 }: ReviewPanelProps) {
   const totalPlies = parsedGame?.moves.length ?? 0;
   const moveCount = Math.ceil(totalPlies / 2);
@@ -153,8 +155,8 @@ export default function ReviewPanel({
 
   const coachFeedback = useMemo(() => {
     if (!activeMove) return null;
-    return generateCoachFeedback(activeMove);
-  }, [activeMove]);
+    return generateCoachFeedback(activeMove, userColor);
+  }, [activeMove, userColor]);
 
   const keyMomentSet = useMemo(() => new Set(keyMomentPlies), [keyMomentPlies]);
   const hasPrevKey = keyMomentPlies.some((p) => p < currentPly);
@@ -386,7 +388,9 @@ export default function ReviewPanel({
                     const isRetryEligible = BAD_CLASSIFICATIONS.has(classification);
 
                     let evalText = "0.0";
-                    if (activeMove.evalAfterMate !== null) {
+                    if (activeMove.san.endsWith("#")) {
+                      evalText = activeMove.color === "w" ? "1-0" : "0-1";
+                    } else if (activeMove.evalAfterMate !== null) {
                       evalText = `${activeMove.evalAfterMate > 0 ? "" : "-"}M${Math.abs(activeMove.evalAfterMate)}`;
                     } else if (activeMove.evalAfterCp !== null) {
                       evalText = `${activeMove.evalAfterCp > 0 ? "+" : ""}${(activeMove.evalAfterCp / 100).toFixed(1)}`;

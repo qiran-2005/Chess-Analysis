@@ -92,6 +92,7 @@ export default function HomePage() {
   const [isImporterOpen, setIsImporterOpen] = useState(false);
   const [activeView, setActiveView] = useState<"review" | "insights">("review");
   const [showMobileBest, setShowMobileBest] = useState(false);
+  const [userColor, setUserColor] = useState<"w" | "b" | undefined>(undefined);
 
   // Engine evaluation & Math Core state
   const [evaluations, setEvaluations] = useState<EngineLine[][] | null>(null);
@@ -301,6 +302,13 @@ export default function HomePage() {
     };
 
     setParsedGame(game);
+    setUserColor(
+      options?.preferredOrientation === "black"
+        ? "b"
+        : options?.preferredOrientation === "white"
+        ? "w"
+        : undefined
+    );
     setActiveView("review");
     setCurrentPly(0);
     setBoardOrientation(options?.preferredOrientation ?? "white");
@@ -862,6 +870,7 @@ export default function HomePage() {
                   evalMate={currentEval.evalMate}
                   retryState={retryState}
                   showBestOverride={showMobileBest}
+                  userColor={userColor}
                   onStartReview={handleStartAnalysis}
                   onOpenImporter={() => setIsImporterOpen(true)}
                 />
@@ -1050,6 +1059,7 @@ export default function HomePage() {
               onSelectPly={handleSelectPly}
               onStartAnalysis={handleStartAnalysis}
               onCancelAnalysis={handleCancelAnalysis}
+              userColor={userColor}
             />
           )}
         </div>

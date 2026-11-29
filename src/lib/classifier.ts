@@ -164,6 +164,11 @@ export function classifyMove(
   move: AnalyzedMove,
   prevMove: AnalyzedMove | null
 ): MoveClassification {
+  // 0. Checkmate is always Best
+  if (move.san.endsWith('#')) {
+    return 'best';
+  }
+
   // 1. Book Move
   if (move.isBookMove === true) {
     return 'book';

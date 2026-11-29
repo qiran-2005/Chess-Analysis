@@ -107,7 +107,9 @@ export default function EvalGraph({
       const y = padY + (1 - Math.max(0, Math.min(1, whiteE))) * hUsable;
 
       let evalStr = "0.0";
-      if (m.evalAfterMate !== null) {
+      if (m.san.endsWith("#")) {
+        evalStr = m.color === "w" ? "1-0" : "0-1";
+      } else if (m.evalAfterMate !== null) {
         evalStr = `M${m.evalAfterMate > 0 ? "+" : ""}${m.evalAfterMate}`;
       } else if (m.evalAfterCp !== null) {
         evalStr = `${m.evalAfterCp > 0 ? "+" : ""}${(m.evalAfterCp / 100).toFixed(1)}`;

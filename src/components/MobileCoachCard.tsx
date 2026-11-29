@@ -18,11 +18,19 @@ interface MobileCoachCardProps {
   evalMate: number | null;
   retryState: RetryState | null;
   showBestOverride: boolean;
+  userColor?: "w" | "b";
   onStartReview: () => void;
   onOpenImporter: () => void;
 }
 
-function formatEvalPill(evalCp: number | null, evalMate: number | null): string {
+function formatEvalPill(
+  evalCp: number | null,
+  evalMate: number | null,
+  currentMove: AnalyzedMove | null
+): string {
+  if (currentMove?.san.endsWith("#")) {
+    return currentMove.color === "w" ? "1-0" : "0-1";
+  }
   if (evalMate !== null && evalMate !== undefined) {
     return evalMate > 0 ? `+M${evalMate}` : `-M${Math.abs(evalMate)}`;
   }
@@ -46,15 +54,19 @@ export default function MobileCoachCard({
   evalMate,
   retryState,
   showBestOverride,
+  userColor,
   onStartReview,
   onOpenImporter,
 }: MobileCoachCardProps) {
-  const evalLabel = useMemo(() => formatEvalPill(evalCp, evalMate), [evalCp, evalMate]);
+  const evalLabel = useMemo(
+    () => formatEvalPill(evalCp, evalMate, currentMove),
+    [evalCp, evalMate, currentMove]
+  );
 
   const coachFeedback = useMemo(() => {
     if (!currentMove) return null;
-    return generateCoachFeedback(currentMove);
-  }, [currentMove]);
+    return generateCoachFeedback(currentMove, userColor);
+  }, [currentMove, userColor]);
 
   const bestSan = useMemo(() => {
     if (!currentMove) return null;

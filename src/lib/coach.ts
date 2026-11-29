@@ -69,10 +69,144 @@ function toPlayerMate(mateScore: number | null, color: 'w' | 'b'): number | null
 }
 
 /**
+ * Detects classic checkmate patterns from `move.san` and `move.fenAfter`
+ * and returns a tailored, celebratory checkmate explanation.
+ */
+export function getCheckmateCommentary(
+  move: AnalyzedMove,
+  userColor?: 'w' | 'b'
+): string {
+  const actor = userColor
+    ? move.color === userColor
+      ? 'You'
+      : 'Your opponent'
+    : move.color === 'w'
+    ? 'White'
+    : 'Black';
+
+  try {
+    const chess = new Chess(move.fenAfter);
+    const matedColor: 'w' | 'b' = move.color === 'w' ? 'b' : 'w';
+    const board = chess.board();
+
+    let kingFileIdx = -1;
+    let kingRankIdx = -1; // 0 = rank 8, 7 = rank 1
+    const friendlyHeavies: Array<{ fileIdx: number; rankIdx: number }> = [];
+
+    for (let r = 0; r < 8; r++) {
+      for (let f = 0; f < 8; f++) {
+        const sq = board[r][f];
+        if (!sq) continue;
+        if (sq.type === 'k' && sq.color === matedColor) {
+          kingFileIdx = f;
+          kingRankIdx = r;
+        } else if (
+          sq.color === move.color &&
+          (sq.type === 'r' || sq.type === 'q')
+        ) {
+          friendlyHeavies.push({ fileIdx: f, rankIdx: r });
+        }
+      }
+    }
+
+    // 1. Smothered mate: Knight delivers mate and all squares around the mated king are occupied by its own pieces
+    if (move.san.startsWith('N') && kingFileIdx !== -1 && kingRankIdx !== -1) {
+      let allSmothered = true;
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let df = -1; df <= 1; df++) {
+          if (dr === 0 && df === 0) continue;
+          const nr = kingRankIdx + dr;
+          const nf = kingFileIdx + df;
+          if (nr < 0 || nr >= 8 || nf < 0 || nf >= 8) continue;
+          const neighbor = board[nr][nf];
+          if (!neighbor || neighbor.color !== matedColor) {
+            allSmothered = false;
+            break;
+          }
+        }
+        if (!allSmothered) break;
+      }
+      if (allSmothered) {
+        return `${actor} found a textbook smothered mate—the king is completely boxed in by its own pieces!`;
+      }
+    }
+
+    const isHeavyMover = move.san.startsWith('R') || move.san.startsWith('Q');
+    const toFileIdx = move.to.charCodeAt(0) - 97;
+    const toRankIdx = 8 - Number(move.to[1]);
+
+    // 2. Ladder mate: Rook/Queen delivers mate on an edge rank/file while a second friendly Rook/Queen controls the adjacent rank/file
+    if (isHeavyMover && friendlyHeavies.length >= 2) {
+      const otherHeavies = friendlyHeavies.filter(
+        (h) => !(h.fileIdx === toFileIdx && h.rankIdx === toRankIdx)
+      );
+      const isEdgeRankMate = toRankIdx === 0 || toRankIdx === 7;
+      const isEdgeFileMate = toFileIdx === 0 || toFileIdx === 7;
+      const hasAdjacentRankHelper =
+        isEdgeRankMate &&
+        otherHeavies.some((h) => Math.abs(h.rankIdx - toRankIdx) === 1);
+      const hasAdjacentFileHelper =
+        isEdgeFileMate &&
+        otherHeavies.some((h) => Math.abs(h.fileIdx - toFileIdx) === 1);
+
+      if (hasAdjacentRankHelper || hasAdjacentFileHelper) {
+        return `${actor} closed out the game with a ladder mate – just like in the books!`;
+      }
+    }
+
+    // 3. Back-rank mate: Rook/Queen delivers mate on the back rank while the mated king is on the same back rank trapped behind its own pawns/pieces
+    const backRankIdx = move.color === 'w' ? 0 : 7;
+    const pawnRankIdx = move.color === 'w' ? 1 : 6;
+    if (
+      isHeavyMover &&
+      toRankIdx === backRankIdx &&
+      kingRankIdx === backRankIdx &&
+      kingFileIdx !== -1
+    ) {
+      let forwardBlocked = true;
+      let friendlyPawnCount = 0;
+      for (let df = -1; df <= 1; df++) {
+        const nf = kingFileIdx + df;
+        if (nf < 0 || nf >= 8) continue;
+        const sq = board[pawnRankIdx][nf];
+        if (!sq || sq.color !== matedColor) {
+          forwardBlocked = false;
+        } else if (sq.type === 'p') {
+          friendlyPawnCount++;
+        }
+      }
+      if (forwardBlocked && friendlyPawnCount >= 1) {
+        return `${actor} delivered checkmate on the back rank—the king had no escape!`;
+      }
+    }
+
+    // 4. Queen mate
+    if (move.san.startsWith('Q')) {
+      return `Checkmate! ${actor} delivered the final blow with the queen to seal the win.`;
+    }
+  } catch {
+    // Fall through to default celebratory message
+  }
+
+  return `Checkmate! ${actor} closed out the game with a clean finish.`;
+}
+
+/**
  * Pure, deterministic Chess.com-style Coach commentary generator.
  * Grounded in actual board tactics, mate threats, and Stockfish's top line.
  */
-export function generateCoachFeedback(move: AnalyzedMove): CoachFeedback {
+export function generateCoachFeedback(
+  move: AnalyzedMove,
+  userColor?: 'w' | 'b'
+): CoachFeedback {
+  // Checkmate always receives dedicated checkmate commentary and "best" headline
+  if (move.san.endsWith('#')) {
+    return {
+      headline: `${move.san} is best`,
+      explanation: getCheckmateCommentary(move, userColor),
+    };
+  }
+
   const classification = move.classification ?? 'good';
 
   // Convert top engine move UCI to readable SAN
