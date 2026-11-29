@@ -274,31 +274,30 @@ export default function InsightsDashboard({
 
             {/* ── TAB 1: OVERVIEW ────────────────────────────────── */}
             {activeTab === "overview" && (
-              <div key="overview" className="space-y-4 animate-coach-fade-in">
+              <div className="space-y-4">
                 {/* 4 KPI Cards */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                  <div className="bg-[#262421] border border-white/[0.08] rounded-lg p-4 hover:-translate-y-0.5 hover:border-white/20 transition-all duration-200">
+                  <div className="bg-[#262421] border border-[#3c3a37] rounded-lg p-4">
                     <div className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
                       Games Analyzed
                     </div>
-                    <div className="mt-1.5 text-2xl font-extrabold font-mono text-white tabular-nums">
+                    <div className="mt-1.5 text-2xl font-extrabold font-mono text-white">
                       {overview.totalGames}
                     </div>
-                    <div className="mt-1 text-[11px] text-neutral-400 tabular-nums">
+                    <div className="mt-1 text-[11px] text-neutral-400">
                       {overview.wins}W · {overview.draws}D · {overview.losses}L
                     </div>
                   </div>
 
-                  <div className="bg-[#262421] border border-white/[0.08] rounded-lg p-4 hover:-translate-y-0.5 hover:border-white/20 transition-all duration-200">
+                  <div className="bg-[#262421] border border-[#3c3a37] rounded-lg p-4">
                     <div className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
                       Win Rate
                     </div>
-                    <div className="mt-1.5 text-2xl font-extrabold font-mono text-[#81b64c] tabular-nums">
+                    <div className="mt-1.5 text-2xl font-extrabold font-mono text-[#81b64c]">
                       {overview.winRate.toFixed(1)}%
                     </div>
                     <div className="mt-2 h-1.5 w-full rounded-full overflow-hidden flex bg-[#3c3a37]">
                       <div
-                        className="transition-all duration-500 ease-out"
                         style={{
                           width: `${overview.winRate}%`,
                           backgroundColor: "#81b64c",
@@ -306,7 +305,6 @@ export default function InsightsDashboard({
                         title={`Wins: ${overview.winRate}%`}
                       />
                       <div
-                        className="transition-all duration-500 ease-out"
                         style={{
                           width: `${overview.drawRate}%`,
                           backgroundColor: "#9e9b95",
@@ -314,7 +312,6 @@ export default function InsightsDashboard({
                         title={`Draws: ${overview.drawRate}%`}
                       />
                       <div
-                        className="transition-all duration-500 ease-out"
                         style={{
                           width: `${overview.lossRate}%`,
                           backgroundColor: "#ca3431",
@@ -324,11 +321,11 @@ export default function InsightsDashboard({
                     </div>
                   </div>
 
-                  <div className="bg-[#262421] border border-white/[0.08] rounded-lg p-4 hover:-translate-y-0.5 hover:border-white/20 transition-all duration-200">
+                  <div className="bg-[#262421] border border-[#3c3a37] rounded-lg p-4">
                     <div className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
                       Avg Accuracy
                     </div>
-                    <div className="mt-1.5 text-2xl font-extrabold font-mono text-white tabular-nums">
+                    <div className="mt-1.5 text-2xl font-extrabold font-mono text-white">
                       {overview.avgAccuracy.toFixed(1)}%
                     </div>
                     <div className="mt-1 text-[11px] text-neutral-400">
@@ -336,11 +333,11 @@ export default function InsightsDashboard({
                     </div>
                   </div>
 
-                  <div className="bg-[#262421] border border-white/[0.08] rounded-lg p-4 hover:-translate-y-0.5 hover:border-white/20 transition-all duration-200">
+                  <div className="bg-[#262421] border border-[#3c3a37] rounded-lg p-4">
                     <div className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
                       Avg Game Rating
                     </div>
-                    <div className="mt-1.5 text-2xl font-extrabold font-mono text-white tabular-nums">
+                    <div className="mt-1.5 text-2xl font-extrabold font-mono text-white">
                       {overview.avgGameRating}
                     </div>
                     <div className="mt-1 text-[11px] text-neutral-400">
@@ -391,7 +388,7 @@ export default function InsightsDashboard({
                         return (
                           <div
                             key={rec.id}
-                            className="bg-[#302e2b] border border-white/[0.08] rounded-md p-3.5 flex flex-col justify-between gap-2.5 hover:-translate-y-0.5 hover:border-white/20 transition-all duration-200"
+                            className="bg-[#302e2b] border border-[#3c3a37] rounded-md p-3.5 flex flex-col justify-between gap-2.5"
                             style={{ borderLeft: `4px solid ${borderColor}` }}
                           >
                             <div className="space-y-1.5">
@@ -551,7 +548,7 @@ export default function InsightsDashboard({
 
             {/* ── TAB 2: PHASES ──────────────────────────────────── */}
             {activeTab === "phases" && (
-              <div key="phases" className="grid grid-cols-1 md:grid-cols-3 gap-4 animate-coach-fade-in">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {phaseStats.phases.map((p) => {
                   const meta = p.grade ? CLASSIFICATION_META[p.grade] : null;
                   const isStrongest = phaseStats.strongestPhase === p.phase;
@@ -560,7 +557,7 @@ export default function InsightsDashboard({
                   return (
                     <div
                       key={p.phase}
-                      className="bg-[#262421] border border-white/[0.08] rounded-lg p-4 flex flex-col justify-between gap-3 hover:-translate-y-0.5 hover:border-white/20 transition-all duration-200"
+                      className="bg-[#262421] border border-[#3c3a37] rounded-lg p-4 flex flex-col justify-between gap-3"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
@@ -607,7 +604,7 @@ export default function InsightsDashboard({
 
                       <div className="h-2 w-full rounded-full bg-[#302e2b] overflow-hidden">
                         <div
-                          className="h-full rounded-full transition-all duration-500 ease-out"
+                          className="h-full rounded-full transition-all duration-300"
                           style={{
                             width: `${p.avgAccuracy ?? 0}%`,
                             backgroundColor: meta?.color ?? "#5c5852",
@@ -776,7 +773,7 @@ export default function InsightsDashboard({
                           </div>
                           <div className="h-1.5 w-full rounded-full bg-[#302e2b] overflow-hidden">
                             <div
-                              className="h-full rounded-full transition-all duration-500 ease-out"
+                              className="h-full rounded-full transition-all duration-300"
                               style={{
                                 width: `${Math.min(100, pct)}%`,
                                 backgroundColor: meta.color,
@@ -818,7 +815,7 @@ export default function InsightsDashboard({
                         </div>
                         <div className="h-2 w-full rounded-full bg-[#302e2b] overflow-hidden">
                           <div
-                            className="h-full rounded-full transition-all duration-500 ease-out"
+                            className="h-full rounded-full transition-all duration-300"
                             style={{
                               width: `${row.percentage}%`,
                               backgroundColor: "#e68a2e",
@@ -1020,13 +1017,6 @@ function AccuracyTrendChart({
         viewBox={`0 0 ${width} ${height}`}
         className="w-full h-auto overflow-visible select-none"
       >
-        <defs>
-          <linearGradient id="accuracyAreaGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#81b64c" stopOpacity="0.32" />
-            <stop offset="100%" stopColor="#81b64c" stopOpacity="0.0" />
-          </linearGradient>
-        </defs>
-
         {/* Horizontal grid lines (0%, 50%, 100%) */}
         {[0, 50, 100].map((pct) => {
           const y = padY + ((100 - pct) / 100) * usableH;
@@ -1068,7 +1058,7 @@ function AccuracyTrendChart({
 
         {/* Area fill */}
         {coords.length > 1 && (
-          <path d={areaPath} fill="url(#accuracyAreaGrad)" />
+          <path d={areaPath} fill="#81b64c" fillOpacity={0.12} />
         )}
 
         {/* Trend line */}
@@ -1100,7 +1090,7 @@ function AccuracyTrendChart({
               fill={fill}
               stroke="#262421"
               strokeWidth={1.5}
-              className="cursor-pointer transition-all duration-150 hover:r-[7]"
+              className="cursor-pointer"
             >
               <title>
                 {`Game #${c.index}${c.dateLabel ? ` (${c.dateLabel})` : ""}: vs ${

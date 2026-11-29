@@ -808,9 +808,9 @@ export default function HomePage() {
                   type="button"
                   onClick={() => handleDepthChange(preset.value)}
                   title={preset.description}
-                  className={`min-h-[36px] sm:min-h-0 px-2 py-1 rounded text-[11px] font-semibold transition-all cursor-pointer tabular-nums ${
+                  className={`min-h-[36px] sm:min-h-0 px-2 py-1 rounded text-[11px] font-semibold transition-colors cursor-pointer ${
                     isActive
-                      ? "bg-[#3c3a37] text-white shadow-sm border border-[#81b64c]/60"
+                      ? "bg-[#3c3a37] text-white border border-[#81b64c]/60"
                       : "text-neutral-400 hover:text-neutral-200 border border-transparent"
                   }`}
                 >
@@ -863,8 +863,7 @@ export default function HomePage() {
           >
             <BarChart3 size={14} className="text-[#81b64c]" />
             <span>
-              <span className="hidden sm:inline">Insights </span>
-              <span className="tabular-nums">({savedInsights.length})</span>
+              <span className="hidden sm:inline">Insights </span>({savedInsights.length})
             </span>
           </button>
           <button
@@ -884,9 +883,9 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={() => setPanelMode("summary")}
-                className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
+                className={`px-2.5 py-1 rounded-md text-xs font-semibold transition cursor-pointer ${
                   panelMode === "summary"
-                    ? "bg-[#3c3a37] text-white shadow-sm"
+                    ? "bg-[#3c3a37] text-white"
                     : "text-[#8b8987] hover:text-white"
                 }`}
               >
@@ -895,9 +894,9 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={() => setPanelMode("review")}
-                className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
+                className={`px-2.5 py-1 rounded-md text-xs font-semibold transition cursor-pointer ${
                   panelMode === "review"
-                    ? "bg-[#3c3a37] text-white shadow-sm"
+                    ? "bg-[#3c3a37] text-white"
                     : "text-[#8b8987] hover:text-white"
                 }`}
               >
@@ -1125,7 +1124,7 @@ export default function HomePage() {
                       }
                       handleSelectPly(Math.min(totalPlies, currentPly + 1));
                     }}
-                    className="flex-1 h-12 rounded-xl bg-[#81b64c] hover:bg-[#95c85c] active:translate-y-[2px] active:shadow-[0_1px_0_#4e7837] text-white font-extrabold text-base shadow-[0_3px_0_#4e7837] transition-all flex items-center justify-center cursor-pointer"
+                    className="flex-1 h-12 rounded-xl bg-[#81b64c] hover:bg-[#95c85c] active:scale-[0.98] text-white font-extrabold text-base shadow-[0_3px_0_#4e7837] transition flex items-center justify-center cursor-pointer"
                   >
                     {mobilePreviewMode === "show"
                       ? showStepIndex >= continuationSteps.length

@@ -115,7 +115,6 @@ export default function MobileCoachCard({
           aria-hidden="true"
         />
 
-        <div key={`${currentPly}-${previewMode}-${showStepIndex}`} className="animate-coach-fade-in">
         {!parsedGame ? (
           <div className="relative flex items-center justify-between gap-2">
             <div className="min-w-0">
@@ -141,7 +140,7 @@ export default function MobileCoachCard({
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-[#81b64c]" />
                 Reviewing game...
               </span>
-              <span className="bg-[#eceae6] text-[#262421] font-bold text-xs px-2 py-0.5 rounded tabular-nums">
+              <span className="bg-[#eceae6] text-[#262421] font-bold text-xs px-2 py-0.5 rounded">
                 {pct}%
               </span>
             </div>
@@ -191,7 +190,7 @@ export default function MobileCoachCard({
                     Exit
                   </button>
                 )}
-                <span className="bg-[#eceae6] text-[#262421] font-bold text-xs px-2 py-0.5 rounded tabular-nums">
+                <span className="bg-[#eceae6] text-[#262421] font-bold text-xs px-2 py-0.5 rounded">
                   {evalLabel}
                 </span>
               </div>
@@ -206,7 +205,7 @@ export default function MobileCoachCard({
               <span className="text-xs font-extrabold text-[#262421] truncate">
                 Follow-up Line
               </span>
-              <span className="bg-[#eceae6] text-[#262421] font-bold text-xs px-2 py-0.5 rounded shrink-0 tabular-nums">
+              <span className="bg-[#eceae6] text-[#262421] font-bold text-xs px-2 py-0.5 rounded shrink-0">
                 {evalLabel}
               </span>
             </div>
@@ -253,7 +252,7 @@ export default function MobileCoachCard({
                   {bestSan ? `Best Move: ${bestSan}` : "Best Move"}
                 </span>
               </div>
-              <span className="bg-[#eceae6] text-[#262421] font-bold text-xs px-2 py-0.5 rounded shrink-0 tabular-nums">
+              <span className="bg-[#eceae6] text-[#262421] font-bold text-xs px-2 py-0.5 rounded shrink-0">
                 {evalLabel}
               </span>
             </div>
@@ -269,7 +268,7 @@ export default function MobileCoachCard({
               <span className="text-xs font-extrabold text-[#262421] truncate">
                 Starting Position
               </span>
-              <span className="bg-[#eceae6] text-[#262421] font-bold text-xs px-2 py-0.5 rounded shrink-0 tabular-nums">
+              <span className="bg-[#eceae6] text-[#262421] font-bold text-xs px-2 py-0.5 rounded shrink-0">
                 {evalLabel}
               </span>
             </div>
@@ -304,7 +303,7 @@ export default function MobileCoachCard({
                     Retry
                   </button>
                 )}
-                <span className="bg-[#eceae6] text-[#262421] font-bold text-xs px-2 py-0.5 rounded tabular-nums">
+                <span className="bg-[#eceae6] text-[#262421] font-bold text-xs px-2 py-0.5 rounded">
                   {evalLabel}
                 </span>
               </div>
@@ -314,7 +313,6 @@ export default function MobileCoachCard({
             </p>
           </div>
         )}
-        </div>
       </div>
     </div>
   );
