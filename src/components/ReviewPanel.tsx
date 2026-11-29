@@ -180,7 +180,7 @@ export default function ReviewPanel({
 
   return (
     <div
-      className="flex flex-col rounded-lg overflow-hidden border shadow-lg w-full h-[540px] lg:h-[calc(min(640px,calc(100vh-180px))+76px)]"
+      className="flex flex-col rounded-lg overflow-hidden border shadow-lg w-full h-auto lg:h-[calc(min(640px,calc(100vh-180px))+76px)]"
       style={{
         backgroundColor: "#262421",
         borderColor: "#3c3a37",
@@ -533,7 +533,7 @@ export default function ReviewPanel({
             )}
 
             {/* Scrollable 2-Column Move List */}
-            <div className="flex-1 overflow-y-auto min-h-0 p-2 space-y-0.5">
+            <div className="max-h-[260px] lg:max-h-none flex-1 overflow-y-auto min-h-0 p-2 space-y-0.5">
               {moveRows.map((row) => {
                 const whiteMove = row.white;
                 const blackMove = row.black;
@@ -658,7 +658,7 @@ export default function ReviewPanel({
       {/* ── Pinned Key Moments Bar (V2.3) ────────────────────── */}
       {analyzedMoves && analyzedMoves.length > 0 && !isAnalyzing && (
         <div
-          className="px-2.5 py-1.5 shrink-0 flex items-center justify-between gap-1.5 bg-[#1e1c18]"
+          className="px-2.5 py-1.5 shrink-0 flex flex-wrap items-center justify-between gap-2 bg-[#1e1c18]"
           style={{ borderTop: "1px solid #3c3a37" }}
         >
           {/* Left: Mode + Side Pills */}
@@ -668,7 +668,7 @@ export default function ReviewPanel({
               <button
                 type="button"
                 onClick={() => onSetKeyMomentFilter?.("all")}
-                className={`px-1.5 py-0.5 rounded text-[10px] font-semibold transition-colors cursor-pointer ${
+                className={`px-2 py-1 lg:px-1.5 lg:py-0.5 rounded text-[11px] lg:text-[10px] font-semibold transition-colors cursor-pointer ${
                   keyMomentFilter === "all"
                     ? "bg-[#454340] text-white"
                     : "text-neutral-400 hover:text-neutral-200"
@@ -679,7 +679,7 @@ export default function ReviewPanel({
               <button
                 type="button"
                 onClick={() => onSetKeyMomentFilter?.("mistakes")}
-                className={`px-1.5 py-0.5 rounded text-[10px] font-semibold transition-colors cursor-pointer ${
+                className={`px-2 py-1 lg:px-1.5 lg:py-0.5 rounded text-[11px] lg:text-[10px] font-semibold transition-colors cursor-pointer ${
                   keyMomentFilter === "mistakes"
                     ? "bg-[#454340] text-white"
                     : "text-neutral-400 hover:text-neutral-200"
@@ -702,7 +702,7 @@ export default function ReviewPanel({
                   key={opt.value}
                   type="button"
                   onClick={() => onSetKeyMomentSide?.(opt.value)}
-                  className={`px-1.5 py-0.5 rounded text-[10px] font-semibold transition-colors cursor-pointer ${
+                  className={`px-2 py-1 lg:px-1.5 lg:py-0.5 rounded text-[11px] lg:text-[10px] font-semibold transition-colors cursor-pointer ${
                     keyMomentSide === opt.value
                       ? "bg-[#454340] text-white"
                       : "text-neutral-400 hover:text-neutral-200"
@@ -715,7 +715,7 @@ export default function ReviewPanel({
           </div>
 
           {/* Right: Counter + Prev/Next Key Jump */}
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0 ml-auto">
             <span className="text-[10px] font-mono text-neutral-400 px-1">
               {keyCounterLabel}
             </span>
@@ -724,18 +724,18 @@ export default function ReviewPanel({
               onClick={onPrevKeyMoment}
               disabled={!hasPrevKey}
               title="Previous Key Moment (J / Shift+Left)"
-              className="p-1 rounded bg-[#2a2824] hover:bg-[#383633] text-neutral-300 hover:text-white border border-[#3c3a37] disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              className="min-h-[40px] min-w-[40px] lg:min-h-0 lg:min-w-0 p-2 lg:p-1 flex items-center justify-center rounded bg-[#2a2824] hover:bg-[#383633] text-neutral-300 hover:text-white border border-[#3c3a37] disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
             >
-              <SkipBack size={12} />
+              <SkipBack size={13} />
             </button>
             <button
               type="button"
               onClick={onNextKeyMoment}
               disabled={!hasNextKey}
               title="Next Key Moment (K / Shift+Right)"
-              className="flex items-center gap-1 px-2 py-1 rounded text-[10px] font-semibold bg-[#3c3a37] hover:bg-[#4a4743] text-white border border-[#81b64c]/60 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              className="min-h-[40px] lg:min-h-0 flex items-center justify-center gap-1 px-3 py-1.5 lg:px-2 lg:py-1 rounded text-xs lg:text-[10px] font-semibold bg-[#3c3a37] hover:bg-[#4a4743] text-white border border-[#81b64c]/60 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
             >
-              <Sparkles size={11} className="text-[#81b64c]" />
+              <Sparkles size={12} className="text-[#81b64c]" />
               <span>Next</span>
             </button>
           </div>
@@ -744,7 +744,7 @@ export default function ReviewPanel({
 
       {/* ── Pinned Bottom Control Bar ────────────────────────── */}
       <div
-        className="px-4 py-2 shrink-0 flex items-center justify-between"
+        className="px-3 sm:px-4 py-1.5 sm:py-2 shrink-0 flex items-center justify-between"
         style={{
           backgroundColor: "#211f1c",
           borderTop: "1px solid #3c3a37",
@@ -755,7 +755,7 @@ export default function ReviewPanel({
           type="button"
           onClick={onFlipBoard}
           title="Flip Board (F)"
-          className="p-1.5 rounded text-neutral-400 hover:text-white hover:bg-[#363430] transition-colors cursor-pointer"
+          className="min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 p-2 lg:p-1.5 flex items-center justify-center rounded text-neutral-400 hover:text-white hover:bg-[#363430] transition-colors cursor-pointer"
         >
           <ArrowUpDown size={18} />
         </button>
@@ -767,7 +767,7 @@ export default function ReviewPanel({
             onClick={() => onSelectPly(0)}
             disabled={!canGoBack}
             title="First Move (Home / ArrowUp)"
-            className="p-1.5 rounded text-neutral-400 hover:text-white hover:bg-[#363430] disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-neutral-400 disabled:cursor-not-allowed transition-colors cursor-pointer"
+            className="min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 p-2 lg:p-1.5 flex items-center justify-center rounded text-neutral-400 hover:text-white hover:bg-[#363430] disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-neutral-400 disabled:cursor-not-allowed transition-colors cursor-pointer"
           >
             <ChevronsLeft size={18} />
           </button>
@@ -776,7 +776,7 @@ export default function ReviewPanel({
             onClick={() => onSelectPly(Math.max(0, currentPly - 1))}
             disabled={!canGoBack}
             title="Previous Move (ArrowLeft)"
-            className="p-1.5 rounded text-neutral-400 hover:text-white hover:bg-[#363430] disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-neutral-400 disabled:cursor-not-allowed transition-colors cursor-pointer"
+            className="min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 p-2 lg:p-1.5 flex items-center justify-center rounded text-neutral-400 hover:text-white hover:bg-[#363430] disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-neutral-400 disabled:cursor-not-allowed transition-colors cursor-pointer"
           >
             <ChevronLeft size={18} />
           </button>
@@ -785,7 +785,7 @@ export default function ReviewPanel({
             onClick={() => onSelectPly(Math.min(totalPlies, currentPly + 1))}
             disabled={!canGoForward}
             title="Next Move (ArrowRight)"
-            className="p-1.5 rounded text-neutral-400 hover:text-white hover:bg-[#363430] disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-neutral-400 disabled:cursor-not-allowed transition-colors cursor-pointer"
+            className="min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 p-2 lg:p-1.5 flex items-center justify-center rounded text-neutral-400 hover:text-white hover:bg-[#363430] disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-neutral-400 disabled:cursor-not-allowed transition-colors cursor-pointer"
           >
             <ChevronRight size={18} />
           </button>
@@ -794,7 +794,7 @@ export default function ReviewPanel({
             onClick={() => onSelectPly(totalPlies)}
             disabled={!canGoForward}
             title="Last Move (End / ArrowDown)"
-            className="p-1.5 rounded text-neutral-400 hover:text-white hover:bg-[#363430] disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-neutral-400 disabled:cursor-not-allowed transition-colors cursor-pointer"
+            className="min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 p-2 lg:p-1.5 flex items-center justify-center rounded text-neutral-400 hover:text-white hover:bg-[#363430] disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-neutral-400 disabled:cursor-not-allowed transition-colors cursor-pointer"
           >
             <ChevronsRight size={18} />
           </button>

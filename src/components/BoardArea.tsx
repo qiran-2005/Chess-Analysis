@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Chessboard } from "react-chessboard";
 import { GameHeaders, AnalyzedMove, MoveClassification, RetryState } from "@/types/chess";
 import { CLASSIFICATION_META } from "@/lib/classifier";
@@ -98,9 +98,54 @@ export default function BoardArea({
     isRetryActive && retryState?.status !== "correct" && retryState?.status !== "close"
   );
 
-  // Move highlight for from and to squares (hidden during active Retry Mode)
+  // Tap-to-move selection state for touch devices during Retry Mode
+  const [selectedSquare, setSelectedSquare] = useState<{
+    fen: string;
+    square: string;
+  } | null>(null);
+
+  const activeSelectedSquare =
+    allowDragging && selectedSquare?.fen === displayFen
+      ? selectedSquare.square
+      : null;
+
+  const handleSquareClick = ({
+    piece,
+    square,
+  }: {
+    piece: { pieceType: string } | null;
+    square: string;
+  }) => {
+    if (!allowDragging || !onPieceDrop) return;
+
+    if (!activeSelectedSquare) {
+      if (piece) {
+        setSelectedSquare({ fen: displayFen, square });
+      }
+      return;
+    }
+
+    if (activeSelectedSquare === square) {
+      setSelectedSquare(null);
+      return;
+    }
+
+    onPieceDrop(activeSelectedSquare, square);
+    setSelectedSquare(null);
+  };
+
+  // Move highlight for from and to squares (or selected tap-to-move square in Retry Mode)
   const squareStyles = useMemo(() => {
-    if (isRetryActive || !lastMove) return undefined;
+    if (isRetryActive) {
+      return activeSelectedSquare
+        ? {
+            [activeSelectedSquare]: {
+              backgroundColor: "rgba(255, 255, 51, 0.45)",
+            },
+          }
+        : undefined;
+    }
+    if (!lastMove) return undefined;
     const classification = currentMove?.classification;
     const highlightColor = classification
       ? `${CLASSIFICATION_META[classification].color}59`
@@ -110,7 +155,7 @@ export default function BoardArea({
       [lastMove.from]: { backgroundColor: highlightColor },
       [lastMove.to]: { backgroundColor: highlightColor },
     };
-  }, [isRetryActive, lastMove, currentMove]);
+  }, [isRetryActive, activeSelectedSquare, lastMove, currentMove]);
 
   // Best-move arrow for inaccuracy / mistake / miss / blunder (hidden during active Retry Mode)
   const arrows = useMemo(() => {
@@ -159,12 +204,7 @@ export default function BoardArea({
   }, [isRetryActive, currentMove, isFlipped]);
 
   return (
-    <div
-      className="flex flex-col items-center gap-1.5 w-full"
-      style={{
-        maxWidth: "min(640px, calc(100vh - 180px))",
-      }}
-    >
+    <div className="flex flex-col items-center gap-1.5 w-full max-w-[min(100vw-16px,600px)] lg:max-w-[min(640px,calc(100vh-180px))]">
       {/* ── Top Player Info Strip ─────────────────────────────── */}
       <PlayerStrip
         name={topPlayer.name}
@@ -173,10 +213,10 @@ export default function BoardArea({
       />
 
       {/* ── Board Row: Animated Eval Bar + Chessboard ─────────── */}
-      <div className="flex items-stretch gap-2 w-full">
+      <div className="flex items-stretch gap-1.5 sm:gap-2 w-full">
         {/* Eval Bar — White fill anchors to bottom if normal, top if flipped */}
         <div
-          className={`relative w-6 shrink-0 rounded-sm overflow-hidden self-stretch flex flex-col ${
+          className={`relative w-5 sm:w-6 shrink-0 rounded-sm overflow-hidden self-stretch flex flex-col ${
             isFlipped ? "justify-start" : "justify-end"
           }`}
           style={{ backgroundColor: "#403d39" }}
@@ -199,7 +239,11 @@ export default function BoardArea({
         </div>
 
         {/* Chessboard + On-Board Classification Badge Overlay */}
-        <div className="flex-1 aspect-square min-w-0 relative">
+        <div
+          className={`flex-1 aspect-square min-w-0 relative ${
+            allowDragging ? "touch-none" : ""
+          }`}
+        >
           <Chessboard
             options={{
               position: displayFen,
@@ -207,8 +251,12 @@ export default function BoardArea({
               squareStyles,
               arrows,
               allowDragging,
+              onSquareClick: allowDragging ? handleSquareClick : undefined,
               onPieceDrop: onPieceDrop
-                ? ({ sourceSquare, targetSquare }) => onPieceDrop(sourceSquare, targetSquare)
+                ? ({ sourceSquare, targetSquare }) => {
+                    setSelectedSquare(null);
+                    return onPieceDrop(sourceSquare, targetSquare);
+                  }
                 : undefined,
               darkSquareStyle: { backgroundColor: "#769656" },
               lightSquareStyle: { backgroundColor: "#eeeed2" },
@@ -218,7 +266,7 @@ export default function BoardArea({
 
           {badgeOverlay && (
             <div
-              className="absolute pointer-events-none z-30 w-6 h-6 sm:w-7 sm:h-7 rounded-full border-2 border-white shadow-md flex items-center justify-center text-white font-extrabold text-[11px] sm:text-xs font-mono leading-none select-none"
+              className="absolute pointer-events-none z-30 w-5 h-5 sm:w-7 sm:h-7 rounded-full border-2 border-white shadow-md flex items-center justify-center text-white font-extrabold text-[10px] sm:text-xs font-mono leading-none select-none"
               style={{
                 backgroundColor: badgeOverlay.meta.color,
                 left: badgeOverlay.left,

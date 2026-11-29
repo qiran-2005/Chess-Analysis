@@ -142,7 +142,7 @@ export default function InsightsDashboard({
     <div className="flex-1 overflow-y-auto bg-[#302e2b] text-white">
       <div className="max-w-5xl mx-auto px-4 py-5 space-y-4">
         {/* ── Top Toolbar ────────────────────────────────────────── */}
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-[#262421] border border-[#3c3a37] rounded-lg px-4 py-3">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 bg-[#262421] border border-[#3c3a37] rounded-lg px-3 sm:px-4 py-3">
           <div className="flex items-center gap-2.5">
             <BarChart3 size={20} className="text-[#81b64c]" />
             <h1 className="text-base font-bold tracking-wide text-white">
@@ -247,7 +247,7 @@ export default function InsightsDashboard({
         ) : (
           <>
             {/* ── 5 Sub-Tabs ─────────────────────────────────────── */}
-            <div className="flex overflow-x-auto bg-[#262421] border border-[#3c3a37] rounded-lg p-1 gap-1">
+            <div className="flex flex-nowrap overflow-x-auto bg-[#262421] border border-[#3c3a37] rounded-lg p-1 gap-1">
               {TABS.map((tab) => {
                 const Icon = tab.icon;
                 const isActive = activeTab === tab.id;
@@ -256,7 +256,7 @@ export default function InsightsDashboard({
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`flex-1 min-w-[96px] flex items-center justify-center gap-1.5 py-2 px-3 rounded-md text-xs font-bold transition-colors cursor-pointer ${
+                    className={`shrink-0 whitespace-nowrap flex-1 min-w-[96px] flex items-center justify-center gap-1.5 py-2 px-3 rounded-md text-xs font-bold transition-colors cursor-pointer ${
                       isActive
                         ? "bg-[#302e2b] text-white border border-[#81b64c]/60 shadow-xs"
                         : "text-neutral-400 hover:text-neutral-200 hover:bg-[#2c2a26] border border-transparent"
@@ -475,7 +475,7 @@ export default function InsightsDashboard({
                   <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-400 mb-3">
                     White vs. Black Performance
                   </h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div className="bg-[#302e2b] border border-[#3c3a37] rounded-md p-3.5 flex items-center justify-between">
                       <div className="flex items-center gap-2.5">
                         <div className="w-5 h-5 rounded-xs bg-[#eeeed2] border border-[#d6d6ba] shrink-0" />
@@ -621,7 +621,7 @@ export default function InsightsDashboard({
             {activeTab === "openings" && (
               <div className="bg-[#262421] border border-[#3c3a37] rounded-lg overflow-hidden">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse text-xs">
+                  <table className="w-full min-w-[540px] text-left border-collapse text-xs">
                     <thead>
                       <tr className="bg-[#211f1c] border-b border-[#3c3a37] text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
                         <th className="py-2.5 px-3 w-16">ECO</th>
@@ -1015,7 +1015,7 @@ function AccuracyTrendChart({
 
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        className="w-full h-44 overflow-visible select-none"
+        className="w-full h-auto overflow-visible select-none"
       >
         {/* Horizontal grid lines (0%, 50%, 100%) */}
         {[0, 50, 100].map((pct) => {

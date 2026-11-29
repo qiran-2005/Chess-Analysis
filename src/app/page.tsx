@@ -615,18 +615,18 @@ export default function HomePage() {
   }, [isImporterOpen, activeView, parsedGame, totalPlies, goToNextKeyMoment, goToPrevKeyMoment]);
 
   return (
-    <div className="flex flex-col h-screen">
+    <div className="flex flex-col min-h-dvh overflow-x-hidden lg:h-screen lg:overflow-hidden">
       {/* ── Header Bar ───────────────────────────────────────────── */}
       <header
-        className="flex items-center justify-between px-4 h-12 shrink-0"
+        className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2 sm:py-0 min-h-12 shrink-0"
         style={{ backgroundColor: "#262421", borderBottom: "1px solid #3c3a37" }}
       >
-        <span className="text-white font-semibold text-sm tracking-wide">
+        <span className="text-white font-semibold text-sm tracking-wide shrink-0">
           Game Review
         </span>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           {/* Compact Engine Depth Selector */}
-          <div className="hidden sm:flex items-center rounded-md bg-[#1e1c18] border border-[#3c3a37] p-0.5">
+          <div className="flex items-center rounded-md bg-[#1e1c18] border border-[#3c3a37] p-0.5">
             {DEPTH_PRESETS.map((preset) => {
               const isActive = engineDepth === preset.value;
               return (
@@ -635,13 +635,15 @@ export default function HomePage() {
                   type="button"
                   onClick={() => handleDepthChange(preset.value)}
                   title={preset.description}
-                  className={`px-2 py-1 rounded text-[11px] font-semibold transition-colors cursor-pointer ${
+                  className={`min-h-[36px] sm:min-h-0 px-2 py-1 rounded text-[11px] font-semibold transition-colors cursor-pointer ${
                     isActive
                       ? "bg-[#3c3a37] text-white border border-[#81b64c]/60"
                       : "text-neutral-400 hover:text-neutral-200 border border-transparent"
                   }`}
                 >
-                  {preset.label} {preset.value}
+                  <span className="hidden sm:inline">{preset.label} </span>
+                  <span className="sm:hidden">D</span>
+                  {preset.value}
                 </button>
               );
             })}
@@ -657,10 +659,11 @@ export default function HomePage() {
                 type="button"
                 onClick={handleStartAnalysis}
                 title={`Re-analyze current game at Depth ${engineDepth}`}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-semibold text-white bg-[#81b64c] hover:bg-[#95cc5c] transition-colors cursor-pointer"
+                className="min-h-[40px] sm:min-h-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-semibold text-white bg-[#81b64c] hover:bg-[#95cc5c] transition-colors cursor-pointer"
               >
                 <RefreshCw size={12} />
-                <span>Re-analyze (D{engineDepth})</span>
+                <span className="hidden sm:inline">Re-analyze </span>
+                <span>(D{engineDepth})</span>
               </button>
             )}
 
@@ -669,7 +672,7 @@ export default function HomePage() {
             onClick={() => setMuted(!muted)}
             title={muted ? "Unmute sounds" : "Mute sounds"}
             aria-label={muted ? "Unmute sounds" : "Mute sounds"}
-            className="p-2 rounded text-neutral-300 hover:text-white hover:bg-[#363430] border border-[#3c3a37] transition-colors cursor-pointer"
+            className="min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 p-2 flex items-center justify-center rounded text-neutral-300 hover:text-white hover:bg-[#363430] border border-[#3c3a37] transition-colors cursor-pointer"
           >
             {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
           </button>
@@ -679,18 +682,20 @@ export default function HomePage() {
               setActiveView((prev) => (prev === "insights" ? "review" : "insights"))
             }
             title="Toggle Chess Insights Dashboard"
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-semibold transition-colors cursor-pointer border ${
+            className={`min-h-[40px] sm:min-h-0 flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded text-xs font-semibold transition-colors cursor-pointer border ${
               activeView === "insights"
                 ? "text-white bg-[#3c3a37] border-[#81b64c]"
                 : "text-neutral-200 hover:text-white bg-[#302e2b] hover:bg-[#3c3a37] border-[#3c3a37]"
             }`}
           >
             <BarChart3 size={14} className="text-[#81b64c]" />
-            <span>Insights ({savedInsights.length})</span>
+            <span>
+              <span className="hidden sm:inline">Insights </span>({savedInsights.length})
+            </span>
           </button>
           <button
             onClick={() => setIsImporterOpen(true)}
-            className="load-pgn-btn px-4 py-1.5 rounded text-sm font-semibold text-white transition-colors cursor-pointer"
+            className="min-h-[40px] sm:min-h-0 load-pgn-btn px-3 sm:px-4 py-1.5 rounded text-xs sm:text-sm font-semibold text-white transition-colors cursor-pointer"
           >
             Load Game
           </button>
@@ -709,7 +714,7 @@ export default function HomePage() {
         />
       ) : (
         /* ── Main 2-Column Layout ─────────────────────────────────── */
-        <main className="flex-1 flex flex-col lg:flex-row items-center lg:items-start justify-center gap-6 p-4 lg:p-6 overflow-y-auto lg:overflow-hidden">
+        <main className="flex-1 flex flex-col lg:flex-row items-center lg:items-start justify-center gap-4 lg:gap-6 p-2 sm:p-4 lg:p-6 lg:overflow-hidden">
         {/* Left — Board Area */}
         <div className="flex justify-center items-center w-full lg:w-auto">
           <BoardArea

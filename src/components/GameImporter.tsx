@@ -324,7 +324,7 @@ export default function GameImporter({
       }}
     >
       <div
-        className="w-full max-w-lg rounded-lg border shadow-2xl flex flex-col overflow-hidden"
+        className="w-[95vw] max-w-lg max-h-[90dvh] rounded-lg border shadow-2xl flex flex-col overflow-hidden"
         style={{
           backgroundColor: "#262421",
           borderColor: "#3c3a37",
@@ -333,7 +333,7 @@ export default function GameImporter({
       >
         {/* ── Modal Header ────────────────────────────────────── */}
         <div
-          className="flex items-center justify-between px-5 py-3.5"
+          className="flex items-center justify-between px-4 sm:px-5 py-3.5 shrink-0"
           style={{ borderBottom: "1px solid #3c3a37" }}
         >
           <h3 className="text-white font-semibold text-base">Load Game</h3>
@@ -348,7 +348,7 @@ export default function GameImporter({
         </div>
 
         {/* ── Tabs (Chess.com | Paste PGN) ────────────────────── */}
-        <div className="flex border-b border-[#3c3a37] bg-[#211f1c]">
+        <div className="flex border-b border-[#3c3a37] bg-[#211f1c] shrink-0">
           <button
             type="button"
             disabled={isBatchRunning}
@@ -377,8 +377,11 @@ export default function GameImporter({
 
         {/* ── Tab 1: Chess.com Username Importer ──────────────── */}
         {activeTab === "chesscom" && (
-          <div className="p-5 flex flex-col gap-3">
-            <form onSubmit={handleFetchGames} className="flex items-center gap-2">
+          <div className="p-4 sm:p-5 flex flex-col gap-3 overflow-y-auto min-h-0 flex-1">
+            <form
+              onSubmit={handleFetchGames}
+              className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2"
+            >
               <div className="relative flex-1">
                 <Search
                   size={14}
