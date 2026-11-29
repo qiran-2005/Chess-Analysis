@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo, useRef, useCallback, useSyncExternalStore } from "react";
 import { Chess, Square } from "chess.js";
-import { Volume2, VolumeX, RefreshCw, BarChart3, ArrowUpDown, RotateCcw, Search, Star, Upload } from "lucide-react";
+import { Volume2, VolumeX, RefreshCw, BarChart3, ArrowUpDown, Search, Star, Upload } from "lucide-react";
 import BoardArea from "@/components/BoardArea";
 import ReviewPanel from "@/components/ReviewPanel";
 import SummaryPanel from "@/components/SummaryPanel";
@@ -19,6 +19,7 @@ import {
   EngineDepthPreset,
   DEPTH_PRESETS,
   SavedGameInsight,
+  ContinuationStep,
 } from "@/types/chess";
 import { getStockfishService, AnalysisProgress } from "@/lib/stockfishWorker";
 import {
@@ -91,8 +92,16 @@ export default function HomePage() {
   const [keyMomentSide, setKeyMomentSide] = useState<KeyMomentSide>("both");
   const [isImporterOpen, setIsImporterOpen] = useState(false);
   const [activeView, setActiveView] = useState<"review" | "insights">("review");
-  const [showMobileBest, setShowMobileBest] = useState(false);
+  const [mobilePreviewMode, setMobilePreviewMode] = useState<"none" | "best" | "show">("none");
+  const [showStepIndex, setShowStepIndex] = useState(0);
+  const [isShowAutoPlaying, setIsShowAutoPlaying] = useState(false);
   const [userColor, setUserColor] = useState<"w" | "b" | undefined>(undefined);
+
+  const resetMobilePreview = useCallback(() => {
+    setMobilePreviewMode("none");
+    setShowStepIndex(0);
+    setIsShowAutoPlaying(false);
+  }, []);
 
   // Engine evaluation & Math Core state
   const [evaluations, setEvaluations] = useState<EngineLine[][] | null>(null);
@@ -324,7 +333,7 @@ export default function HomePage() {
     }
 
     setRetryState(null);
-    setShowMobileBest(false);
+    resetMobilePreview();
     setEvaluations(null);
     setAnalyzedMoves(null);
     setAnalyzedDepth(null);
@@ -352,14 +361,14 @@ export default function HomePage() {
 
   const handleSelectPly = (ply: number) => {
     setRetryState(null);
-    setShowMobileBest(false);
+    resetMobilePreview();
     setCurrentPly(Math.max(0, Math.min(totalPlies, ply)));
   };
 
   // Clicking "Start Review" sets currentPly to 1 if 0, and switches to Review mode
   const handleStartReview = () => {
     setRetryState(null);
-    setShowMobileBest(false);
+    resetMobilePreview();
     if (currentPly === 0 && (parsedGame?.moves.length ?? 0) > 0) {
       setCurrentPly(1);
     }
@@ -389,6 +398,7 @@ export default function HomePage() {
   // Retry Mode handlers (Task 11)
   const handleStartRetry = () => {
     if (!currentMove) return;
+    resetMobilePreview();
     const playerLabel = currentMove.color === "w" ? "White" : "Black";
     setRetryState({
       active: true,
@@ -521,10 +531,10 @@ export default function HomePage() {
     const nextPly = keyMomentPlies.find((p) => p > currentPly);
     if (nextPly !== undefined) {
       setRetryState(null);
-      setShowMobileBest(false);
+      resetMobilePreview();
       setCurrentPly(nextPly);
     }
-  }, [keyMomentPlies, currentPly]);
+  }, [keyMomentPlies, currentPly, resetMobilePreview]);
 
   const goToPrevKeyMoment = useCallback(() => {
     let prevPly: number | undefined;
@@ -536,10 +546,10 @@ export default function HomePage() {
     }
     if (prevPly !== undefined) {
       setRetryState(null);
-      setShowMobileBest(false);
+      resetMobilePreview();
       setCurrentPly(prevPly);
     }
-  }, [keyMomentPlies, currentPly]);
+  }, [keyMomentPlies, currentPly, resetMobilePreview]);
 
   const handleReopenSavedGame = (insight: SavedGameInsight) => {
     try {
@@ -610,34 +620,190 @@ export default function HomePage() {
       if (e.key === "ArrowRight") {
         e.preventDefault();
         setRetryState(null);
-        setShowMobileBest(false);
+        resetMobilePreview();
         setCurrentPly((prev) => Math.min(totalPlies, prev + 1));
       } else if (e.key === "ArrowLeft") {
         e.preventDefault();
         setRetryState(null);
-        setShowMobileBest(false);
+        resetMobilePreview();
         setCurrentPly((prev) => Math.max(0, prev - 1));
       } else if (e.key === "ArrowUp" || e.key === "Home") {
         e.preventDefault();
         setRetryState(null);
-        setShowMobileBest(false);
+        resetMobilePreview();
         setCurrentPly(0);
       } else if (e.key === "ArrowDown" || e.key === "End") {
         e.preventDefault();
         setRetryState(null);
-        setShowMobileBest(false);
+        resetMobilePreview();
         setCurrentPly(totalPlies);
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isImporterOpen, activeView, parsedGame, totalPlies, goToNextKeyMoment, goToPrevKeyMoment]);
+  }, [
+    isImporterOpen,
+    activeView,
+    parsedGame,
+    totalPlies,
+    goToNextKeyMoment,
+    goToPrevKeyMoment,
+    resetMobilePreview,
+  ]);
 
-  const isRetryableMove =
-    currentMove?.classification === "mistake" ||
-    currentMove?.classification === "miss" ||
-    currentMove?.classification === "blunder";
+  // 4-6 move strong continuation ("Show" line) from the position after currentMove
+  const continuationSteps = useMemo<ContinuationStep[]>(() => {
+    if (!currentMove?.continuationPv?.length || currentMove.san.endsWith("#")) {
+      return [];
+    }
+    try {
+      const chess = new Chess(currentMove.fenAfter);
+      const steps: ContinuationStep[] = [];
+      let moveNum =
+        currentMove.color === "w" ? currentMove.moveNumber : currentMove.moveNumber + 1;
+
+      for (const uci of currentMove.continuationPv.slice(0, 6)) {
+        if (uci.length < 4) break;
+        const from = uci.slice(0, 2);
+        const to = uci.slice(2, 4);
+        const promotion = uci.length > 4 ? uci[4] : undefined;
+        const turn = chess.turn();
+        const result = chess.move({ from, to, promotion });
+        if (!result) break;
+        steps.push({
+          fen: chess.fen(),
+          san: result.san,
+          from: result.from,
+          to: result.to,
+          moveNumber: moveNum,
+          color: turn,
+        });
+        if (turn === "b") {
+          moveNum++;
+        }
+      }
+      return steps;
+    } catch {
+      return [];
+    }
+  }, [currentMove]);
+
+  // Auto-play 800ms timer for mobile "Show" continuation line
+  useEffect(() => {
+    if (mobilePreviewMode !== "show" || !isShowAutoPlaying) return;
+    if (showStepIndex >= continuationSteps.length) return;
+
+    const timer = window.setTimeout(() => {
+      const nextIdx = showStepIndex + 1;
+      const step = continuationSteps[nextIdx - 1];
+      if (step) {
+        playSound(getSoundForMove({ san: step.san }, step.san.endsWith("#")));
+      }
+      setShowStepIndex(nextIdx);
+      if (nextIdx >= continuationSteps.length) {
+        setIsShowAutoPlaying(false);
+      }
+    }, 800);
+
+    return () => window.clearTimeout(timer);
+  }, [mobilePreviewMode, isShowAutoPlaying, showStepIndex, continuationSteps]);
+
+  const handleToggleMobileBest = () => {
+    if (!currentMove) return;
+    if (retryState?.active) setRetryState(null);
+    setShowStepIndex(0);
+    setIsShowAutoPlaying(false);
+    setMobilePreviewMode((prev) => (prev === "best" ? "none" : "best"));
+  };
+
+  const handleToggleMobileShow = () => {
+    if (!currentMove || currentPly === 0 || continuationSteps.length === 0) return;
+    if (retryState?.active) setRetryState(null);
+    if (mobilePreviewMode === "show") {
+      resetMobilePreview();
+      return;
+    }
+    const firstStep = continuationSteps[0];
+    if (firstStep) {
+      playSound(getSoundForMove({ san: firstStep.san }, firstStep.san.endsWith("#")));
+    }
+    setMobilePreviewMode("show");
+    setShowStepIndex(1);
+    setIsShowAutoPlaying(continuationSteps.length > 1);
+  };
+
+  const handleSelectShowStep = (stepIndex: number) => {
+    setIsShowAutoPlaying(false);
+    setShowStepIndex(stepIndex);
+    const step = continuationSteps[stepIndex - 1];
+    if (step) {
+      playSound(getSoundForMove({ san: step.san }, step.san.endsWith("#")));
+    }
+  };
+
+  const handleMobilePrev = () => {
+    if (mobilePreviewMode === "show") {
+      setIsShowAutoPlaying(false);
+      if (showStepIndex > 1) {
+        const prevIdx = showStepIndex - 1;
+        const step = continuationSteps[prevIdx - 1];
+        if (step) {
+          playSound(getSoundForMove({ san: step.san }, step.san.endsWith("#")));
+        }
+        setShowStepIndex(prevIdx);
+      } else {
+        resetMobilePreview();
+      }
+      return;
+    }
+    handleSelectPly(Math.max(0, currentPly - 1));
+  };
+
+  const handleMobileNext = () => {
+    if (mobilePreviewMode === "show") {
+      setIsShowAutoPlaying(false);
+      if (showStepIndex < continuationSteps.length) {
+        const nextIdx = showStepIndex + 1;
+        const step = continuationSteps[nextIdx - 1];
+        if (step) {
+          playSound(getSoundForMove({ san: step.san }, step.san.endsWith("#")));
+        }
+        setShowStepIndex(nextIdx);
+      } else {
+        resetMobilePreview();
+      }
+      return;
+    }
+    handleSelectPly(Math.min(totalPlies, currentPly + 1));
+  };
+
+  const activeShowStep =
+    mobilePreviewMode === "show" && showStepIndex > 0
+      ? continuationSteps[showStepIndex - 1] ?? null
+      : null;
+
+  const mobileBoardFen =
+    mobilePreviewMode === "best" && currentMove
+      ? currentMove.fenBefore
+      : activeShowStep
+      ? activeShowStep.fen
+      : currentFen;
+
+  const mobileBoardLastMove =
+    mobilePreviewMode === "best"
+      ? null
+      : activeShowStep
+      ? { from: activeShowStep.from, to: activeShowStep.to }
+      : lastMove;
+
+  const mobilePreviewArrow = activeShowStep
+    ? {
+        from: activeShowStep.from,
+        to: activeShowStep.to,
+        color: "rgba(245, 158, 11, 0.88)",
+      }
+    : null;
 
   const isOnFinalPlyWithAnalysis = Boolean(
     parsedGame && analyzedMoves && currentPly >= totalPlies
@@ -869,8 +1035,13 @@ export default function HomePage() {
                   evalCp={currentEval.evalCp}
                   evalMate={currentEval.evalMate}
                   retryState={retryState}
-                  showBestOverride={showMobileBest}
+                  previewMode={mobilePreviewMode}
+                  continuationSteps={continuationSteps}
+                  showStepIndex={showStepIndex}
+                  onSelectShowStep={handleSelectShowStep}
                   userColor={userColor}
+                  onStartRetry={handleStartRetry}
+                  onExitRetry={handleExitRetry}
                   onStartReview={handleStartAnalysis}
                   onOpenImporter={() => setIsImporterOpen(true)}
                 />
@@ -878,10 +1049,11 @@ export default function HomePage() {
                 <div className="flex-1 min-h-0 flex items-center justify-center px-1">
                   <BoardArea
                     mobileCompact
-                    showBestArrowOverride={showMobileBest}
+                    showBestArrowOverride={mobilePreviewMode === "best"}
+                    previewArrow={mobilePreviewArrow}
                     headers={parsedGame?.headers}
-                    fen={currentFen}
-                    lastMove={lastMove}
+                    fen={mobileBoardFen}
+                    lastMove={mobileBoardLastMove}
                     currentMove={currentMove}
                     boardOrientation={boardOrientation}
                     evalCp={currentEval.evalCp}
@@ -892,11 +1064,19 @@ export default function HomePage() {
                       setBoardOrientation((prev) => (prev === "white" ? "black" : "white"))
                     }
                     onFirst={() => handleSelectPly(0)}
-                    onPrev={() => handleSelectPly(Math.max(0, currentPly - 1))}
-                    onNext={() => handleSelectPly(Math.min(totalPlies, currentPly + 1))}
+                    onPrev={handleMobilePrev}
+                    onNext={handleMobileNext}
                     onLast={() => handleSelectPly(totalPlies)}
-                    canGoPrev={Boolean(parsedGame && currentPly > 0)}
-                    canGoNext={Boolean(parsedGame && currentPly < totalPlies)}
+                    canGoPrev={
+                      mobilePreviewMode === "show"
+                        ? true
+                        : Boolean(parsedGame && currentPly > 0)
+                    }
+                    canGoNext={
+                      mobilePreviewMode === "show"
+                        ? true
+                        : Boolean(parsedGame && currentPly < totalPlies)
+                    }
                   />
                 </div>
 
@@ -905,54 +1085,48 @@ export default function HomePage() {
                   analyzedMoves={analyzedMoves}
                   currentPly={currentPly}
                   onSelectPly={handleSelectPly}
-                  onPrev={() => handleSelectPly(Math.max(0, currentPly - 1))}
-                  onNext={() => handleSelectPly(Math.min(totalPlies, currentPly + 1))}
-                  canGoPrev={Boolean(parsedGame && currentPly > 0)}
-                  canGoNext={Boolean(parsedGame && currentPly < totalPlies)}
+                  onPrev={handleMobilePrev}
+                  onNext={handleMobileNext}
+                  canGoPrev={
+                    mobilePreviewMode === "show"
+                      ? true
+                      : Boolean(parsedGame && currentPly > 0)
+                  }
+                  canGoNext={
+                    mobilePreviewMode === "show"
+                      ? true
+                      : Boolean(parsedGame && currentPly < totalPlies)
+                  }
                 />
 
                 {/* Fixed Bottom Action Dock (NO Skills button) */}
                 <div className="shrink-0 px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-[#211f1c] border-t border-[#33312e] flex items-center gap-2">
                   <button
                     type="button"
-                    disabled={!analyzedMoves || !currentMove}
-                    onClick={() => {
-                      if (!currentMove) return;
-                      if (isRetryableMove) {
-                        if (retryState?.active) {
-                          handleExitRetry();
-                        } else {
-                          setShowMobileBest(false);
-                          handleStartRetry();
-                        }
-                      } else {
-                        if (retryState?.active) setRetryState(null);
-                        setShowMobileBest((prev) => !prev);
-                      }
-                    }}
+                    disabled={
+                      !analyzedMoves ||
+                      currentPly === 0 ||
+                      continuationSteps.length === 0
+                    }
+                    onClick={handleToggleMobileShow}
                     className={`w-14 h-12 rounded-lg flex flex-col items-center justify-center gap-0.5 transition disabled:opacity-35 disabled:pointer-events-none active:scale-95 ${
-                      (isRetryableMove && retryState?.active) ||
-                      (!isRetryableMove && showMobileBest)
+                      mobilePreviewMode === "show"
                         ? "text-[#81b64c] bg-[#2c2a26]"
                         : "text-[#c3c0bc] hover:text-white hover:bg-[#2c2a26]"
                     }`}
                   >
-                    {isRetryableMove ? <RotateCcw size={18} /> : <Search size={18} />}
+                    <Search size={18} />
                     <span className="text-[11px] font-semibold leading-none">
-                      {isRetryableMove ? "Retry" : "Show"}
+                      Show
                     </span>
                   </button>
 
                   <button
                     type="button"
                     disabled={!analyzedMoves || !currentMove}
-                    onClick={() => {
-                      if (!currentMove) return;
-                      if (retryState?.active) setRetryState(null);
-                      setShowMobileBest((prev) => !prev);
-                    }}
+                    onClick={handleToggleMobileBest}
                     className={`w-14 h-12 rounded-lg flex flex-col items-center justify-center gap-0.5 transition disabled:opacity-35 disabled:pointer-events-none active:scale-95 ${
-                      showMobileBest && !retryState?.active
+                      mobilePreviewMode === "best"
                         ? "text-[#81b64c] bg-[#2c2a26]"
                         : "text-[#c3c0bc] hover:text-white hover:bg-[#2c2a26]"
                     }`}
@@ -964,13 +1138,17 @@ export default function HomePage() {
                   <button
                     type="button"
                     onClick={() => {
+                      if (mobilePreviewMode === "show") {
+                        handleMobileNext();
+                        return;
+                      }
                       if (!parsedGame) {
                         setIsImporterOpen(true);
                         return;
                       }
                       if (isOnFinalPlyWithAnalysis) {
                         setRetryState(null);
-                        setShowMobileBest(false);
+                        resetMobilePreview();
                         setPanelMode("summary");
                         return;
                       }

@@ -84,6 +84,11 @@ export async function runFullGameAnalysis(
     const deltaE = calculateDeltaE(expectedPointsBefore, expectedPointsAfter);
     const moveAccuracy = calculateMoveAccuracy(deltaE);
 
+    const isMateOrEmpty = m.san.endsWith('#') || linesAfter.length === 0;
+    const continuationPv = isMateOrEmpty
+      ? []
+      : (topAfter?.pv ?? []).slice(0, 6);
+
     return {
       ...m,
       evalBeforeCp,
@@ -95,6 +100,7 @@ export async function runFullGameAnalysis(
       deltaE,
       moveAccuracy,
       topLinesBefore: linesBefore,
+      continuationPv,
       isBookMove: false,
     };
   });

@@ -84,6 +84,8 @@ export interface AnalyzedMove extends ParsedMove {
   moveAccuracy: number;
   /** Top engine lines for the position before the move */
   topLinesBefore: EngineLine[];
+  /** Strong 4-6 ply continuation (UCI moves) from the position after this move */
+  continuationPv?: string[];
   /** Whether this move is a known book move */
   isBookMove: boolean;
   /** Opening name (if still in book) */
@@ -166,6 +168,18 @@ export interface GameAnalysisResult {
   whitePhases: PlayerPhaseGrades;
   /** Phase grades for Black */
   blackPhases: PlayerPhaseGrades;
+}
+
+/**
+ * A single step in a 4–6 move engine continuation preview ("Show" line).
+ */
+export interface ContinuationStep {
+  fen: string;
+  san: string;
+  from: string;
+  to: string;
+  moveNumber: number;
+  color: 'w' | 'b';
 }
 
 /**

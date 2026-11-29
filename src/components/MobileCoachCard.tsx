@@ -1,11 +1,11 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { AnalyzedMove, ParsedGame, RetryState } from "@/types/chess";
+import { AnalyzedMove, ContinuationStep, ParsedGame, RetryState } from "@/types/chess";
 import { CLASSIFICATION_META } from "@/lib/classifier";
 import { generateCoachFeedback } from "@/lib/coach";
 import { uciLineToSan } from "@/lib/pgnParser";
-import { Sparkles, Loader2 } from "lucide-react";
+import { Sparkles, Loader2, RotateCcw } from "lucide-react";
 
 interface MobileCoachCardProps {
   parsedGame: ParsedGame | null;
@@ -17,8 +17,13 @@ interface MobileCoachCardProps {
   evalCp: number | null;
   evalMate: number | null;
   retryState: RetryState | null;
-  showBestOverride: boolean;
+  previewMode: "none" | "best" | "show";
+  continuationSteps: ContinuationStep[];
+  showStepIndex: number;
+  onSelectShowStep: (stepIndex: number) => void;
   userColor?: "w" | "b";
+  onStartRetry?: () => void;
+  onExitRetry?: () => void;
   onStartReview: () => void;
   onOpenImporter: () => void;
 }
@@ -26,9 +31,10 @@ interface MobileCoachCardProps {
 function formatEvalPill(
   evalCp: number | null,
   evalMate: number | null,
-  currentMove: AnalyzedMove | null
+  currentMove: AnalyzedMove | null,
+  previewMode: "none" | "best" | "show"
 ): string {
-  if (currentMove?.san.endsWith("#")) {
+  if (previewMode === "none" && currentMove?.san.endsWith("#")) {
     return currentMove.color === "w" ? "1-0" : "0-1";
   }
   if (evalMate !== null && evalMate !== undefined) {
@@ -53,14 +59,19 @@ export default function MobileCoachCard({
   evalCp,
   evalMate,
   retryState,
-  showBestOverride,
+  previewMode,
+  continuationSteps,
+  showStepIndex,
+  onSelectShowStep,
   userColor,
+  onStartRetry,
+  onExitRetry,
   onStartReview,
   onOpenImporter,
 }: MobileCoachCardProps) {
   const evalLabel = useMemo(
-    () => formatEvalPill(evalCp, evalMate, currentMove),
-    [evalCp, evalMate, currentMove]
+    () => formatEvalPill(evalCp, evalMate, currentMove, previewMode),
+    [evalCp, evalMate, currentMove, previewMode]
   );
 
   const coachFeedback = useMemo(() => {
@@ -68,20 +79,18 @@ export default function MobileCoachCard({
     return generateCoachFeedback(currentMove, userColor);
   }, [currentMove, userColor]);
 
+  const bestMoveUci = currentMove?.topLinesBefore?.[0]?.bestMoveUci;
   const bestSan = useMemo(() => {
-    if (!currentMove) return null;
-    const bestUci = currentMove.topLinesBefore?.[0]?.bestMoveUci;
-    if (!bestUci || bestUci === currentMove.uci) return null;
-    const sans = uciLineToSan(currentMove.fenBefore, [bestUci], 1);
+    if (!currentMove || !bestMoveUci) return null;
+    const sans = uciLineToSan(currentMove.fenBefore, [bestMoveUci], 1);
     return sans[0] ?? null;
-  }, [currentMove]);
+  }, [currentMove, bestMoveUci]);
 
   const meta = currentMove?.classification
     ? CLASSIFICATION_META[currentMove.classification]
     : null;
 
-  const isBadMove =
-    currentMove?.classification === "inaccuracy" ||
+  const isRetryEligible =
     currentMove?.classification === "mistake" ||
     currentMove?.classification === "miss" ||
     currentMove?.classification === "blunder";
@@ -171,12 +180,83 @@ export default function MobileCoachCard({
                   ? "Not quite — try again"
                   : "Find the best move!"}
               </span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {onExitRetry && (
+                  <button
+                    type="button"
+                    onClick={onExitRetry}
+                    className="px-2 py-0.5 rounded bg-[#eceae6] hover:bg-[#dedbd4] text-[#262421] text-[11px] font-bold transition"
+                  >
+                    Exit
+                  </button>
+                )}
+                <span className="bg-[#eceae6] text-[#262421] font-bold text-xs px-2 py-0.5 rounded">
+                  {evalLabel}
+                </span>
+              </div>
+            </div>
+            <p className="text-xs text-[#3c3a37] leading-snug line-clamp-2">
+              {retryState.feedback || "Tap or drag the strongest move on the board."}
+            </p>
+          </div>
+        ) : previewMode === "show" && continuationSteps.length > 0 ? (
+          <div className="relative">
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <span className="text-xs font-extrabold text-[#262421] truncate">
+                Follow-up Line
+              </span>
+              <span className="bg-[#eceae6] text-[#262421] font-bold text-xs px-2 py-0.5 rounded shrink-0">
+                {evalLabel}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-1">
+              {continuationSteps.map((step, idx) => {
+                const isActiveStep = idx + 1 === showStepIndex;
+                const label =
+                  step.color === "w"
+                    ? `${step.moveNumber}. ${step.san}`
+                    : idx === 0
+                    ? `${step.moveNumber}... ${step.san}`
+                    : step.san;
+                return (
+                  <button
+                    key={`${idx}-${step.san}`}
+                    type="button"
+                    onClick={() => onSelectShowStep(idx + 1)}
+                    className={`px-1.5 py-0.5 rounded text-[11px] font-semibold leading-tight transition cursor-pointer ${
+                      isActiveStep
+                        ? "bg-[#81b64c] text-white font-bold shadow-xs"
+                        : "bg-[#eceae6] text-[#262421] hover:bg-[#dedbd4]"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : previewMode === "best" && currentMove ? (
+          <div className="relative">
+            <div className="flex items-center justify-between gap-2 mb-0.5">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span
+                  className="inline-flex items-center justify-center w-4 h-4 rounded-full text-[10px] font-black text-white shrink-0"
+                  style={{ backgroundColor: CLASSIFICATION_META.best.color }}
+                >
+                  {CLASSIFICATION_META.best.symbol}
+                </span>
+                <span className="text-xs font-extrabold text-[#262421] truncate">
+                  {bestSan ? `Best Move: ${bestSan}` : "Best Move"}
+                </span>
+              </div>
               <span className="bg-[#eceae6] text-[#262421] font-bold text-xs px-2 py-0.5 rounded shrink-0">
                 {evalLabel}
               </span>
             </div>
             <p className="text-xs text-[#3c3a37] leading-snug line-clamp-2">
-              {retryState.feedback || "Tap or drag the strongest move on the board."}
+              {bestMoveUci && currentMove.uci === bestMoveUci
+                ? `${bestSan ?? currentMove.san} was already the best move.`
+                : `Best move was ${bestSan ?? "the engine's top choice"}.`}
             </p>
           </div>
         ) : currentPly === 0 || !currentMove ? (
@@ -209,19 +289,24 @@ export default function MobileCoachCard({
                   {coachFeedback?.headline ?? `${currentMove.san}`}
                 </span>
               </div>
-              <span className="bg-[#eceae6] text-[#262421] font-bold text-xs px-2 py-0.5 rounded shrink-0">
-                {evalLabel}
-              </span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {isRetryEligible && onStartRetry && (
+                  <button
+                    type="button"
+                    onClick={onStartRetry}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#e68a2e]/15 hover:bg-[#e68a2e]/25 text-[#b55e0a] text-[11px] font-bold transition cursor-pointer"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    Retry
+                  </button>
+                )}
+                <span className="bg-[#eceae6] text-[#262421] font-bold text-xs px-2 py-0.5 rounded">
+                  {evalLabel}
+                </span>
+              </div>
             </div>
             <p className="text-xs text-[#3c3a37] leading-snug line-clamp-2">
-              {(showBestOverride || isBadMove) && bestSan ? (
-                <>
-                  <span className="font-bold text-[#4e7837]">Best: {bestSan}. </span>
-                  {coachFeedback?.explanation}
-                </>
-              ) : (
-                coachFeedback?.explanation
-              )}
+              {coachFeedback?.explanation}
             </p>
           </div>
         )}

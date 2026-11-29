@@ -30,6 +30,7 @@ interface BoardAreaProps {
   canGoPrev?: boolean;
   canGoNext?: boolean;
   showBestArrowOverride?: boolean;
+  previewArrow?: { from: string; to: string; color?: string } | null;
   mobileCompact?: boolean;
 }
 
@@ -64,6 +65,7 @@ export default function BoardArea({
   canGoPrev = false,
   canGoNext = false,
   showBestArrowOverride = false,
+  previewArrow = null,
   mobileCompact = false,
 }: BoardAreaProps) {
   const isFlipped = boardOrientation === "black";
@@ -189,9 +191,21 @@ export default function BoardArea({
     };
   }, [isRetryActive, activeSelectedSquare, lastMove, currentMove]);
 
-  // Best-move arrow for inaccuracy / mistake / miss / blunder, or when explicitly toggled
+  // Best-move arrow for inaccuracy / mistake / miss / blunder, or explicit preview arrows
   const arrows = useMemo(() => {
-    if (isRetryActive || !currentMove) {
+    if (isRetryActive) {
+      return [];
+    }
+    if (previewArrow) {
+      return [
+        {
+          startSquare: previewArrow.from,
+          endSquare: previewArrow.to,
+          color: previewArrow.color ?? "rgba(245, 158, 11, 0.88)",
+        },
+      ];
+    }
+    if (!currentMove) {
       return [];
     }
     const isBadMove =
@@ -203,7 +217,11 @@ export default function BoardArea({
       return [];
     }
     const bestMoveUci = currentMove.topLinesBefore?.[0]?.bestMoveUci;
-    if (!bestMoveUci || bestMoveUci.length < 4 || bestMoveUci === currentMove.uci) {
+    if (
+      !bestMoveUci ||
+      bestMoveUci.length < 4 ||
+      (!showBestArrowOverride && bestMoveUci === currentMove.uci)
+    ) {
       return [];
     }
     return [
@@ -213,11 +231,19 @@ export default function BoardArea({
         color: "rgba(129, 182, 76, 0.85)",
       },
     ];
-  }, [isRetryActive, currentMove, showBestArrowOverride]);
+  }, [isRetryActive, previewArrow, currentMove, showBestArrowOverride]);
 
-  // On-board classification badge coordinate calculation (hidden during active Retry Mode)
+  // On-board classification badge coordinate calculation (hidden during Retry Mode or mobile previews)
   const badgeOverlay = useMemo(() => {
-    if (isRetryActive || !currentMove?.classification || !currentMove.to) return null;
+    if (
+      isRetryActive ||
+      showBestArrowOverride ||
+      previewArrow ||
+      !currentMove?.classification ||
+      !currentMove.to
+    ) {
+      return null;
+    }
     const meta = CLASSIFICATION_META[currentMove.classification];
     const square = currentMove.to;
     const fileIdx = square.charCodeAt(0) - 97;
@@ -236,7 +262,7 @@ export default function BoardArea({
       top: `${row * 12.5}%`,
       transform: `translate(${translateX}, ${translateY})`,
     };
-  }, [isRetryActive, currentMove, isFlipped]);
+  }, [isRetryActive, showBestArrowOverride, previewArrow, currentMove, isFlipped]);
 
   return (
     <div
