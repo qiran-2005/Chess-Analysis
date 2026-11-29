@@ -163,7 +163,7 @@ export default function SummaryPanel({
 
   return (
     <div
-      className="flex flex-col rounded-lg overflow-hidden border shadow-lg w-full h-auto max-h-[82dvh] lg:max-h-none lg:h-[calc(min(640px,calc(100vh-180px))+76px)]"
+      className="flex flex-col rounded-lg overflow-hidden border shadow-lg w-full h-auto max-h-[82dvh] lg:max-h-none lg:h-[calc(min(600px,calc(100vh-230px))+124px)]"
       style={{
         backgroundColor: "#262421",
         borderColor: "#3c3a37",

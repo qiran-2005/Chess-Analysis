@@ -19,12 +19,7 @@ import { uciLineToSan } from "@/lib/pgnParser";
 import { generateCoachFeedback } from "@/lib/coach";
 import EvalGraph from "@/components/EvalGraph";
 import {
-  ArrowUpDown,
   Bot,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
   CheckCircle2,
   Cpu,
   RotateCcw,
@@ -64,7 +59,6 @@ interface ReviewPanelProps {
   onNextKeyMoment?: () => void;
   onPrevKeyMoment?: () => void;
   onSelectPly: (ply: number) => void;
-  onFlipBoard: () => void;
   onStartAnalysis: () => void;
   onCancelAnalysis: () => void;
 }
@@ -103,16 +97,12 @@ export default function ReviewPanel({
   onNextKeyMoment,
   onPrevKeyMoment,
   onSelectPly,
-  onFlipBoard,
   onStartAnalysis,
   onCancelAnalysis,
 }: ReviewPanelProps) {
   const totalPlies = parsedGame?.moves.length ?? 0;
   const moveCount = Math.ceil(totalPlies / 2);
   const headers = parsedGame?.headers;
-
-  const canGoBack = Boolean(parsedGame && currentPly > 0);
-  const canGoForward = Boolean(parsedGame && currentPly < totalPlies);
 
   // Group plies into White/Black move pairs (prefer analyzedMoves when available)
   const moveRows = useMemo<MoveRow[]>(() => {
@@ -180,7 +170,7 @@ export default function ReviewPanel({
 
   return (
     <div
-      className="flex flex-col rounded-lg overflow-hidden border shadow-lg w-full h-auto lg:h-[calc(min(640px,calc(100vh-180px))+76px)]"
+      className="flex flex-col rounded-lg overflow-hidden border shadow-lg w-full h-auto lg:h-[calc(min(600px,calc(100vh-230px))+124px)]"
       style={{
         backgroundColor: "#262421",
         borderColor: "#3c3a37",
@@ -741,65 +731,6 @@ export default function ReviewPanel({
           </div>
         </div>
       )}
-
-      {/* ── Pinned Bottom Control Bar ────────────────────────── */}
-      <div
-        className="px-3 sm:px-4 py-1.5 sm:py-2 shrink-0 flex items-center justify-between"
-        style={{
-          backgroundColor: "#211f1c",
-          borderTop: "1px solid #3c3a37",
-        }}
-      >
-        {/* Flip Board Button */}
-        <button
-          type="button"
-          onClick={onFlipBoard}
-          title="Flip Board (F)"
-          className="min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 p-2 lg:p-1.5 flex items-center justify-center rounded text-neutral-400 hover:text-white hover:bg-[#363430] transition-colors cursor-pointer"
-        >
-          <ArrowUpDown size={18} />
-        </button>
-
-        {/* Navigation Step Buttons */}
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => onSelectPly(0)}
-            disabled={!canGoBack}
-            title="First Move (Home / ArrowUp)"
-            className="min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 p-2 lg:p-1.5 flex items-center justify-center rounded text-neutral-400 hover:text-white hover:bg-[#363430] disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-neutral-400 disabled:cursor-not-allowed transition-colors cursor-pointer"
-          >
-            <ChevronsLeft size={18} />
-          </button>
-          <button
-            type="button"
-            onClick={() => onSelectPly(Math.max(0, currentPly - 1))}
-            disabled={!canGoBack}
-            title="Previous Move (ArrowLeft)"
-            className="min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 p-2 lg:p-1.5 flex items-center justify-center rounded text-neutral-400 hover:text-white hover:bg-[#363430] disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-neutral-400 disabled:cursor-not-allowed transition-colors cursor-pointer"
-          >
-            <ChevronLeft size={18} />
-          </button>
-          <button
-            type="button"
-            onClick={() => onSelectPly(Math.min(totalPlies, currentPly + 1))}
-            disabled={!canGoForward}
-            title="Next Move (ArrowRight)"
-            className="min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 p-2 lg:p-1.5 flex items-center justify-center rounded text-neutral-400 hover:text-white hover:bg-[#363430] disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-neutral-400 disabled:cursor-not-allowed transition-colors cursor-pointer"
-          >
-            <ChevronRight size={18} />
-          </button>
-          <button
-            type="button"
-            onClick={() => onSelectPly(totalPlies)}
-            disabled={!canGoForward}
-            title="Last Move (End / ArrowDown)"
-            className="min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 p-2 lg:p-1.5 flex items-center justify-center rounded text-neutral-400 hover:text-white hover:bg-[#363430] disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-neutral-400 disabled:cursor-not-allowed transition-colors cursor-pointer"
-          >
-            <ChevronsRight size={18} />
-          </button>
-        </div>
-      </div>
     </div>
   );
 }

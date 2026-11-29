@@ -2,6 +2,13 @@
 
 import { useMemo, useState } from "react";
 import { Chessboard } from "react-chessboard";
+import {
+  ArrowUpDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+} from "lucide-react";
 import { GameHeaders, AnalyzedMove, MoveClassification, RetryState } from "@/types/chess";
 import { CLASSIFICATION_META } from "@/lib/classifier";
 
@@ -15,6 +22,15 @@ interface BoardAreaProps {
   evalMate?: number | null;
   retryState?: RetryState | null;
   onPieceDrop?: (sourceSquare: string, targetSquare: string | null) => boolean;
+  onFlipBoard?: () => void;
+  onFirst?: () => void;
+  onPrev?: () => void;
+  onNext?: () => void;
+  onLast?: () => void;
+  canGoPrev?: boolean;
+  canGoNext?: boolean;
+  showBestArrowOverride?: boolean;
+  mobileCompact?: boolean;
 }
 
 const DEFAULT_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -40,6 +56,15 @@ export default function BoardArea({
   evalMate = null,
   retryState = null,
   onPieceDrop,
+  onFlipBoard,
+  onFirst,
+  onPrev,
+  onNext,
+  onLast,
+  canGoPrev = false,
+  canGoNext = false,
+  showBestArrowOverride = false,
+  mobileCompact = false,
 }: BoardAreaProps) {
   const isFlipped = boardOrientation === "black";
 
@@ -157,14 +182,17 @@ export default function BoardArea({
     };
   }, [isRetryActive, activeSelectedSquare, lastMove, currentMove]);
 
-  // Best-move arrow for inaccuracy / mistake / miss / blunder (hidden during active Retry Mode)
+  // Best-move arrow for inaccuracy / mistake / miss / blunder, or when explicitly toggled
   const arrows = useMemo(() => {
-    if (
-      isRetryActive ||
-      !currentMove ||
-      !currentMove.classification ||
-      !BAD_CLASSIFICATIONS.has(currentMove.classification)
-    ) {
+    if (isRetryActive || !currentMove) {
+      return [];
+    }
+    const isBadMove =
+      currentMove.classification !== undefined &&
+      currentMove.classification !== null &&
+      BAD_CLASSIFICATIONS.has(currentMove.classification);
+
+    if (!showBestArrowOverride && !isBadMove) {
       return [];
     }
     const bestMoveUci = currentMove.topLinesBefore?.[0]?.bestMoveUci;
@@ -178,7 +206,7 @@ export default function BoardArea({
         color: "rgba(129, 182, 76, 0.85)",
       },
     ];
-  }, [isRetryActive, currentMove]);
+  }, [isRetryActive, currentMove, showBestArrowOverride]);
 
   // On-board classification badge coordinate calculation (hidden during active Retry Mode)
   const badgeOverlay = useMemo(() => {
@@ -204,19 +232,33 @@ export default function BoardArea({
   }, [isRetryActive, currentMove, isFlipped]);
 
   return (
-    <div className="flex flex-col items-center gap-1.5 w-full max-w-[min(100vw-16px,600px)] lg:max-w-[min(640px,calc(100vh-180px))]">
+    <div
+      className={`flex flex-col items-center gap-1.5 w-full ${
+        mobileCompact
+          ? "max-w-[min(100vw-8px,calc(100dvh-260px))] lg:max-w-[min(600px,calc(100vh-230px))]"
+          : "max-w-[min(100vw-16px,600px)] lg:max-w-[min(600px,calc(100vh-230px))]"
+      }`}
+    >
       {/* ── Top Player Info Strip ─────────────────────────────── */}
-      <PlayerStrip
-        name={topPlayer.name}
-        elo={topPlayer.elo}
-        color={topPlayer.color}
-      />
+      <div className={mobileCompact ? "hidden lg:flex w-full" : "w-full"}>
+        <PlayerStrip
+          name={topPlayer.name}
+          elo={topPlayer.elo}
+          color={topPlayer.color}
+        />
+      </div>
 
       {/* ── Board Row: Animated Eval Bar + Chessboard ─────────── */}
-      <div className="flex items-stretch gap-1.5 sm:gap-2 w-full">
+      <div
+        className={`flex items-stretch gap-1.5 sm:gap-2 w-full ${
+          mobileCompact ? "max-h-[calc(100dvh-260px)] lg:max-h-none" : ""
+        }`}
+      >
         {/* Eval Bar — White fill anchors to bottom if normal, top if flipped */}
         <div
-          className={`relative w-5 sm:w-6 shrink-0 rounded-sm overflow-hidden self-stretch flex flex-col ${
+          className={`relative ${
+            mobileCompact ? "w-3.5 lg:w-6" : "w-5 sm:w-6"
+          } shrink-0 rounded-sm overflow-hidden self-stretch flex flex-col ${
             isFlipped ? "justify-start" : "justify-end"
           }`}
           style={{ backgroundColor: "#403d39" }}
@@ -282,11 +324,73 @@ export default function BoardArea({
       </div>
 
       {/* ── Bottom Player Info Strip ──────────────────────────── */}
-      <PlayerStrip
-        name={bottomPlayer.name}
-        elo={bottomPlayer.elo}
-        color={bottomPlayer.color}
-      />
+      <div className={mobileCompact ? "hidden lg:flex w-full" : "w-full"}>
+        <PlayerStrip
+          name={bottomPlayer.name}
+          elo={bottomPlayer.elo}
+          color={bottomPlayer.color}
+        />
+      </div>
+
+      {/* ── Board Navigation Controls Bar ─────────────────────── */}
+      <div
+        className={`${
+          mobileCompact ? "hidden lg:flex" : "flex"
+        } w-full bg-[#262421] border border-[#3c3a37] rounded-lg px-3 py-1.5 items-center justify-between shrink-0`}
+      >
+        <button
+          type="button"
+          onClick={onFlipBoard}
+          title="Flip Board (F)"
+          aria-label="Flip Board"
+          className="min-h-[40px] min-w-[40px] lg:min-h-0 lg:min-w-0 p-2 lg:p-1.5 flex items-center justify-center rounded text-neutral-400 hover:text-white hover:bg-[#363430] transition-colors cursor-pointer"
+        >
+          <ArrowUpDown size={18} />
+        </button>
+
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={onFirst}
+            disabled={!canGoPrev}
+            title="First Move (Home / ArrowUp)"
+            aria-label="First Move"
+            className="min-h-[40px] min-w-[40px] lg:min-h-0 lg:min-w-0 p-2 lg:p-1.5 flex items-center justify-center rounded text-neutral-400 hover:text-white hover:bg-[#363430] disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-neutral-400 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          >
+            <ChevronsLeft size={18} />
+          </button>
+          <button
+            type="button"
+            onClick={onPrev}
+            disabled={!canGoPrev}
+            title="Previous Move (ArrowLeft)"
+            aria-label="Previous Move"
+            className="min-h-[40px] min-w-[40px] lg:min-h-0 lg:min-w-0 p-2 lg:p-1.5 flex items-center justify-center rounded text-neutral-400 hover:text-white hover:bg-[#363430] disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-neutral-400 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          >
+            <ChevronLeft size={18} />
+          </button>
+          <button
+            type="button"
+            onClick={onNext}
+            disabled={!canGoNext}
+            title="Next Move (ArrowRight)"
+            aria-label="Next Move"
+            className="min-h-[40px] min-w-[40px] lg:min-h-0 lg:min-w-0 p-2 lg:p-1.5 flex items-center justify-center rounded text-neutral-400 hover:text-white hover:bg-[#363430] disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-neutral-400 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          >
+            <ChevronRight size={18} />
+          </button>
+          <button
+            type="button"
+            onClick={onLast}
+            disabled={!canGoNext}
+            title="Last Move (End / ArrowDown)"
+            aria-label="Last Move"
+            className="min-h-[40px] min-w-[40px] lg:min-h-0 lg:min-w-0 p-2 lg:p-1.5 flex items-center justify-center rounded text-neutral-400 hover:text-white hover:bg-[#363430] disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-neutral-400 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          >
+            <ChevronsRight size={18} />
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

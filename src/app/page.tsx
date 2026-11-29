@@ -2,12 +2,14 @@
 
 import { useState, useEffect, useMemo, useRef, useCallback, useSyncExternalStore } from "react";
 import { Chess, Square } from "chess.js";
-import { Volume2, VolumeX, RefreshCw, BarChart3 } from "lucide-react";
+import { Volume2, VolumeX, RefreshCw, BarChart3, ArrowUpDown, RotateCcw, Search, Star, Upload } from "lucide-react";
 import BoardArea from "@/components/BoardArea";
 import ReviewPanel from "@/components/ReviewPanel";
 import SummaryPanel from "@/components/SummaryPanel";
 import GameImporter, { LoadGameOptions } from "@/components/GameImporter";
 import InsightsDashboard from "@/components/InsightsDashboard";
+import MobileCoachCard from "@/components/MobileCoachCard";
+import MobileMoveStrip from "@/components/MobileMoveStrip";
 import {
   ParsedGame,
   EngineLine,
@@ -89,6 +91,7 @@ export default function HomePage() {
   const [keyMomentSide, setKeyMomentSide] = useState<KeyMomentSide>("both");
   const [isImporterOpen, setIsImporterOpen] = useState(false);
   const [activeView, setActiveView] = useState<"review" | "insights">("review");
+  const [showMobileBest, setShowMobileBest] = useState(false);
 
   // Engine evaluation & Math Core state
   const [evaluations, setEvaluations] = useState<EngineLine[][] | null>(null);
@@ -313,6 +316,7 @@ export default function HomePage() {
     }
 
     setRetryState(null);
+    setShowMobileBest(false);
     setEvaluations(null);
     setAnalyzedMoves(null);
     setAnalyzedDepth(null);
@@ -340,12 +344,14 @@ export default function HomePage() {
 
   const handleSelectPly = (ply: number) => {
     setRetryState(null);
+    setShowMobileBest(false);
     setCurrentPly(Math.max(0, Math.min(totalPlies, ply)));
   };
 
   // Clicking "Start Review" sets currentPly to 1 if 0, and switches to Review mode
   const handleStartReview = () => {
     setRetryState(null);
+    setShowMobileBest(false);
     if (currentPly === 0 && (parsedGame?.moves.length ?? 0) > 0) {
       setCurrentPly(1);
     }
@@ -507,6 +513,7 @@ export default function HomePage() {
     const nextPly = keyMomentPlies.find((p) => p > currentPly);
     if (nextPly !== undefined) {
       setRetryState(null);
+      setShowMobileBest(false);
       setCurrentPly(nextPly);
     }
   }, [keyMomentPlies, currentPly]);
@@ -521,6 +528,7 @@ export default function HomePage() {
     }
     if (prevPly !== undefined) {
       setRetryState(null);
+      setShowMobileBest(false);
       setCurrentPly(prevPly);
     }
   }, [keyMomentPlies, currentPly]);
@@ -594,18 +602,22 @@ export default function HomePage() {
       if (e.key === "ArrowRight") {
         e.preventDefault();
         setRetryState(null);
+        setShowMobileBest(false);
         setCurrentPly((prev) => Math.min(totalPlies, prev + 1));
       } else if (e.key === "ArrowLeft") {
         e.preventDefault();
         setRetryState(null);
+        setShowMobileBest(false);
         setCurrentPly((prev) => Math.max(0, prev - 1));
       } else if (e.key === "ArrowUp" || e.key === "Home") {
         e.preventDefault();
         setRetryState(null);
+        setShowMobileBest(false);
         setCurrentPly(0);
       } else if (e.key === "ArrowDown" || e.key === "End") {
         e.preventDefault();
         setRetryState(null);
+        setShowMobileBest(false);
         setCurrentPly(totalPlies);
       }
     };
@@ -614,11 +626,28 @@ export default function HomePage() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isImporterOpen, activeView, parsedGame, totalPlies, goToNextKeyMoment, goToPrevKeyMoment]);
 
+  const isRetryableMove =
+    currentMove?.classification === "mistake" ||
+    currentMove?.classification === "miss" ||
+    currentMove?.classification === "blunder";
+
+  const isOnFinalPlyWithAnalysis = Boolean(
+    parsedGame && analyzedMoves && currentPly >= totalPlies
+  );
+
   return (
-    <div className="flex flex-col min-h-dvh overflow-x-hidden lg:h-screen lg:overflow-hidden">
-      {/* ── Header Bar ───────────────────────────────────────────── */}
+    <div
+      className={
+        activeView === "review"
+          ? "flex flex-col h-dvh overflow-hidden bg-[#262421] lg:h-screen lg:overflow-hidden lg:bg-transparent"
+          : "flex flex-col min-h-dvh overflow-x-hidden lg:h-screen lg:overflow-hidden"
+      }
+    >
+      {/* ── Desktop Header Bar (also shown on mobile for Insights) ── */}
       <header
-        className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2 sm:py-0 min-h-12 shrink-0"
+        className={`${
+          activeView === "review" ? "hidden lg:flex" : "flex"
+        } flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2 sm:py-0 min-h-12 shrink-0`}
         style={{ backgroundColor: "#262421", borderBottom: "1px solid #3c3a37" }}
       >
         <span className="text-white font-semibold text-sm tracking-wide shrink-0">
@@ -702,6 +731,84 @@ export default function HomePage() {
         </div>
       </header>
 
+      {activeView === "review" && (
+        /* ── Compact Mobile Top Bar (< lg) ──────────────────────── */
+        <header className="lg:hidden h-11 px-2 flex items-center justify-between bg-[#1e1c1a] border-b border-[#3c3a37] shrink-0">
+          {analyzedMoves ? (
+            <div className="flex items-center rounded-lg bg-[#262421] border border-[#3c3a37] p-0.5">
+              <button
+                type="button"
+                onClick={() => setPanelMode("summary")}
+                className={`px-2.5 py-1 rounded-md text-xs font-semibold transition cursor-pointer ${
+                  panelMode === "summary"
+                    ? "bg-[#3c3a37] text-white"
+                    : "text-[#8b8987] hover:text-white"
+                }`}
+              >
+                Summary
+              </button>
+              <button
+                type="button"
+                onClick={() => setPanelMode("review")}
+                className={`px-2.5 py-1 rounded-md text-xs font-semibold transition cursor-pointer ${
+                  panelMode === "review"
+                    ? "bg-[#3c3a37] text-white"
+                    : "text-[#8b8987] hover:text-white"
+                }`}
+              >
+                Review
+              </button>
+            </div>
+          ) : (
+            <span className="text-white font-semibold text-sm tracking-wide pl-1">
+              Game Review
+            </span>
+          )}
+
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() =>
+                setBoardOrientation((prev) => (prev === "white" ? "black" : "white"))
+              }
+              title="Flip Board"
+              aria-label="Flip Board"
+              className="w-9 h-9 flex items-center justify-center rounded text-neutral-300 hover:text-white hover:bg-[#302e2b] transition cursor-pointer"
+            >
+              <ArrowUpDown size={16} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setMuted(!muted)}
+              title={muted ? "Unmute sounds" : "Mute sounds"}
+              aria-label={muted ? "Unmute sounds" : "Mute sounds"}
+              className="w-9 h-9 flex items-center justify-center rounded text-neutral-300 hover:text-white hover:bg-[#302e2b] transition cursor-pointer"
+            >
+              {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveView("insights")}
+              title="Insights Dashboard"
+              className="h-9 px-2 flex items-center gap-1 rounded text-xs font-semibold text-neutral-200 hover:text-white bg-[#262421] border border-[#3c3a37] transition cursor-pointer"
+            >
+              <BarChart3 size={14} className="text-[#81b64c]" />
+              <span>({savedInsights.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsImporterOpen(true)}
+              title="Load Game"
+              aria-label="Load Game"
+              className="h-9 px-2.5 flex items-center gap-1 rounded bg-[#81b64c] hover:bg-[#95cc5c] text-white text-xs font-bold transition cursor-pointer"
+            >
+              <Upload size={14} />
+              <span>Load</span>
+            </button>
+          </div>
+        </header>
+      )}
+
       {activeView === "insights" ? (
         <InsightsDashboard
           insights={savedInsights}
@@ -713,8 +820,164 @@ export default function HomePage() {
           onClearAll={() => clearAllInsights()}
         />
       ) : (
-        /* ── Main 2-Column Layout ─────────────────────────────────── */
-        <main className="flex-1 flex flex-col lg:flex-row items-center lg:items-start justify-center gap-4 lg:gap-6 p-2 sm:p-4 lg:p-6 lg:overflow-hidden">
+        <>
+          {/* ── Mobile Single-Screen Review Shell (< lg) ──────────── */}
+          <div className="lg:hidden flex-1 min-h-0 flex flex-col">
+            {analyzedMoves && panelMode === "summary" ? (
+              <div className="flex-1 min-h-0 overflow-y-auto p-2">
+                <SummaryPanel
+                  parsedGame={parsedGame}
+                  analyzedMoves={analyzedMoves}
+                  whiteAccuracy={whiteAccuracy}
+                  blackAccuracy={blackAccuracy}
+                  whiteGameRating={whiteGameRating}
+                  blackGameRating={blackGameRating}
+                  whitePhases={whitePhases}
+                  blackPhases={blackPhases}
+                  analyzedDepth={analyzedDepth}
+                  currentPly={currentPly}
+                  evaluations={evaluations}
+                  panelMode={panelMode}
+                  onSetPanelMode={setPanelMode}
+                  onSelectPly={handleSelectPly}
+                  onStartReview={handleStartReview}
+                  onOpenImporter={() => setIsImporterOpen(true)}
+                />
+              </div>
+            ) : (
+              <>
+                <MobileCoachCard
+                  parsedGame={parsedGame}
+                  analyzedMoves={analyzedMoves}
+                  currentMove={currentMove}
+                  currentPly={currentPly}
+                  isAnalyzing={isAnalyzing}
+                  progress={
+                    analysisProgress ?? {
+                      completed: 0,
+                      total: parsedGame ? parsedGame.moves.length + 1 : 0,
+                    }
+                  }
+                  evalCp={currentEval.evalCp}
+                  evalMate={currentEval.evalMate}
+                  retryState={retryState}
+                  showBestOverride={showMobileBest}
+                  onStartReview={handleStartAnalysis}
+                  onOpenImporter={() => setIsImporterOpen(true)}
+                />
+
+                <div className="flex-1 min-h-0 flex items-center justify-center px-1">
+                  <BoardArea
+                    mobileCompact
+                    showBestArrowOverride={showMobileBest}
+                    headers={parsedGame?.headers}
+                    fen={currentFen}
+                    lastMove={lastMove}
+                    currentMove={currentMove}
+                    boardOrientation={boardOrientation}
+                    evalCp={currentEval.evalCp}
+                    evalMate={currentEval.evalMate}
+                    retryState={retryState}
+                    onPieceDrop={handleRetryPieceDrop}
+                    onFlipBoard={() =>
+                      setBoardOrientation((prev) => (prev === "white" ? "black" : "white"))
+                    }
+                    onFirst={() => handleSelectPly(0)}
+                    onPrev={() => handleSelectPly(Math.max(0, currentPly - 1))}
+                    onNext={() => handleSelectPly(Math.min(totalPlies, currentPly + 1))}
+                    onLast={() => handleSelectPly(totalPlies)}
+                    canGoPrev={Boolean(parsedGame && currentPly > 0)}
+                    canGoNext={Boolean(parsedGame && currentPly < totalPlies)}
+                  />
+                </div>
+
+                <MobileMoveStrip
+                  moves={parsedGame?.moves ?? []}
+                  analyzedMoves={analyzedMoves}
+                  currentPly={currentPly}
+                  onSelectPly={handleSelectPly}
+                  onPrev={() => handleSelectPly(Math.max(0, currentPly - 1))}
+                  onNext={() => handleSelectPly(Math.min(totalPlies, currentPly + 1))}
+                  canGoPrev={Boolean(parsedGame && currentPly > 0)}
+                  canGoNext={Boolean(parsedGame && currentPly < totalPlies)}
+                />
+
+                {/* Fixed Bottom Action Dock (NO Skills button) */}
+                <div className="shrink-0 px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-[#211f1c] border-t border-[#33312e] flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={!analyzedMoves || !currentMove}
+                    onClick={() => {
+                      if (!currentMove) return;
+                      if (isRetryableMove) {
+                        if (retryState?.active) {
+                          handleExitRetry();
+                        } else {
+                          setShowMobileBest(false);
+                          handleStartRetry();
+                        }
+                      } else {
+                        if (retryState?.active) setRetryState(null);
+                        setShowMobileBest((prev) => !prev);
+                      }
+                    }}
+                    className={`w-14 h-12 rounded-lg flex flex-col items-center justify-center gap-0.5 transition disabled:opacity-35 disabled:pointer-events-none active:scale-95 ${
+                      (isRetryableMove && retryState?.active) ||
+                      (!isRetryableMove && showMobileBest)
+                        ? "text-[#81b64c] bg-[#2c2a26]"
+                        : "text-[#c3c0bc] hover:text-white hover:bg-[#2c2a26]"
+                    }`}
+                  >
+                    {isRetryableMove ? <RotateCcw size={18} /> : <Search size={18} />}
+                    <span className="text-[11px] font-semibold leading-none">
+                      {isRetryableMove ? "Retry" : "Show"}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={!analyzedMoves || !currentMove}
+                    onClick={() => {
+                      if (!currentMove) return;
+                      if (retryState?.active) setRetryState(null);
+                      setShowMobileBest((prev) => !prev);
+                    }}
+                    className={`w-14 h-12 rounded-lg flex flex-col items-center justify-center gap-0.5 transition disabled:opacity-35 disabled:pointer-events-none active:scale-95 ${
+                      showMobileBest && !retryState?.active
+                        ? "text-[#81b64c] bg-[#2c2a26]"
+                        : "text-[#c3c0bc] hover:text-white hover:bg-[#2c2a26]"
+                    }`}
+                  >
+                    <Star size={18} />
+                    <span className="text-[11px] font-semibold leading-none">Best</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!parsedGame) {
+                        setIsImporterOpen(true);
+                        return;
+                      }
+                      if (isOnFinalPlyWithAnalysis) {
+                        setRetryState(null);
+                        setShowMobileBest(false);
+                        setPanelMode("summary");
+                        return;
+                      }
+                      handleSelectPly(Math.min(totalPlies, currentPly + 1));
+                    }}
+                    className="flex-1 h-12 rounded-xl bg-[#81b64c] hover:bg-[#95c85c] active:scale-[0.98] text-white font-extrabold text-base shadow-[0_3px_0_#4e7837] transition flex items-center justify-center cursor-pointer"
+                  >
+                    {isOnFinalPlyWithAnalysis ? "Summary" : "Next"}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* ── Desktop 2-Column Layout (lg and above, 100% untouched) ── */}
+          <main className="hidden lg:flex flex-1 flex-row items-start justify-center gap-6 p-6 overflow-hidden">
         {/* Left — Board Area */}
         <div className="flex justify-center items-center w-full lg:w-auto">
           <BoardArea
@@ -727,6 +990,15 @@ export default function HomePage() {
             evalMate={currentEval.evalMate}
             retryState={retryState}
             onPieceDrop={handleRetryPieceDrop}
+            onFlipBoard={() =>
+              setBoardOrientation((prev) => (prev === "white" ? "black" : "white"))
+            }
+            onFirst={() => handleSelectPly(0)}
+            onPrev={() => handleSelectPly(Math.max(0, currentPly - 1))}
+            onNext={() => handleSelectPly(Math.min(totalPlies, currentPly + 1))}
+            onLast={() => handleSelectPly(totalPlies)}
+            canGoPrev={Boolean(parsedGame && currentPly > 0)}
+            canGoNext={Boolean(parsedGame && currentPly < totalPlies)}
           />
         </div>
 
@@ -776,15 +1048,13 @@ export default function HomePage() {
               onNextKeyMoment={goToNextKeyMoment}
               onPrevKeyMoment={goToPrevKeyMoment}
               onSelectPly={handleSelectPly}
-              onFlipBoard={() =>
-                setBoardOrientation((prev) => (prev === "white" ? "black" : "white"))
-              }
               onStartAnalysis={handleStartAnalysis}
               onCancelAnalysis={handleCancelAnalysis}
             />
           )}
         </div>
-      </main>
+          </main>
+        </>
       )}
 
       {/* ── Load PGN Modal ───────────────────────────────────────── */}

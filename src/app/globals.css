@@ -46,3 +46,12 @@ body {
 .load-pgn-btn:hover {
   background-color: #95cc5c;
 }
+
+/* Hide scrollbars while preserving horizontal/vertical scroll */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
