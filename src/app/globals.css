@@ -55,3 +55,98 @@ body {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* ── UI Polish: Custom Keyframes (GPU-accelerated) ───────── */
+
+@keyframes badgePop {
+  0% {
+    opacity: 0;
+    transform: translate(var(--tw-translate-x, 0), var(--tw-translate-y, 0)) scale(0.4);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(var(--tw-translate-x, 0), var(--tw-translate-y, 0)) scale(1.12);
+  }
+  100% {
+    transform: translate(var(--tw-translate-x, 0), var(--tw-translate-y, 0)) scale(1);
+  }
+}
+
+@keyframes coachFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes brilliantGlow {
+  0%, 100% {
+    box-shadow: 0 0 4px 1px rgba(26, 188, 156, 0.3);
+  }
+  50% {
+    box-shadow: 0 0 10px 3px rgba(26, 188, 156, 0.55);
+  }
+}
+
+@keyframes retryShake {
+  0%, 100% { transform: translateX(0); }
+  15% { transform: translateX(-4px); }
+  30% { transform: translateX(4px); }
+  45% { transform: translateX(-3px); }
+  60% { transform: translateX(3px); }
+  75% { transform: translateX(-2px); }
+  90% { transform: translateX(1px); }
+}
+
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-badge-pop {
+  animation: badgePop 260ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.animate-coach-fade-in {
+  animation: coachFadeIn 180ms ease-out both;
+}
+
+.animate-brilliant-glow {
+  animation: brilliantGlow 2s ease-in-out infinite;
+}
+
+.animate-retry-shake {
+  animation: retryShake 280ms ease-in-out;
+}
+
+.animate-modal-in {
+  animation: modalIn 160ms ease-out both;
+}
+
+/* Respect prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  .animate-badge-pop,
+  .animate-coach-fade-in,
+  .animate-brilliant-glow,
+  .animate-retry-shake,
+  .animate-modal-in {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}

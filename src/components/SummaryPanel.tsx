@@ -228,7 +228,7 @@ export default function SummaryPanel({
                 {headers?.white || "White"}
               </span>
             </div>
-            <span className="bg-white text-[#262421] font-extrabold px-3 py-0.5 rounded text-sm tracking-tight shadow-xs">
+            <span className="bg-white text-[#262421] font-extrabold px-3 py-0.5 rounded text-sm tracking-tight shadow-xs tabular-nums">
               {whiteAccuracy !== null && whiteAccuracy !== undefined ? `${whiteAccuracy}%` : "--"}
             </span>
           </div>
@@ -246,7 +246,7 @@ export default function SummaryPanel({
                 {headers?.black || "Black"}
               </span>
             </div>
-            <span className="bg-[#3c3a37] text-white font-extrabold px-3 py-0.5 rounded border border-[#524f4b] text-sm tracking-tight shadow-xs">
+            <span className="bg-[#3c3a37] text-white font-extrabold px-3 py-0.5 rounded border border-[#524f4b] text-sm tracking-tight shadow-xs tabular-nums">
               {blackAccuracy !== null && blackAccuracy !== undefined ? `${blackAccuracy}%` : "--"}
             </span>
           </div>
@@ -328,12 +328,12 @@ export default function SummaryPanel({
                   Game Rating
                 </span>
                 <div className="flex justify-center">
-                  <span className="bg-white text-[#262421] font-extrabold text-sm px-3 py-0.5 rounded shadow-xs font-mono">
+                  <span className="bg-white text-[#262421] font-extrabold text-sm px-3 py-0.5 rounded shadow-xs font-mono tabular-nums">
                     {whiteGameRating}
                   </span>
                 </div>
                 <div className="flex justify-center">
-                  <span className="bg-[#3c3a37] text-white font-extrabold text-sm px-3 py-0.5 rounded border border-[#524f4b] shadow-xs font-mono">
+                  <span className="bg-[#3c3a37] text-white font-extrabold text-sm px-3 py-0.5 rounded border border-[#524f4b] shadow-xs font-mono tabular-nums">
                     {blackGameRating}
                   </span>
                 </div>
@@ -421,14 +421,7 @@ export default function SummaryPanel({
         <button
           type="button"
           onClick={onStartReview}
-          className="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-md text-xs font-bold text-white transition-colors cursor-pointer shadow-sm"
-          style={{ backgroundColor: "#81b64c" }}
-          onMouseOver={(e) =>
-            ((e.target as HTMLButtonElement).style.backgroundColor = "#95cc5c")
-          }
-          onMouseOut={(e) =>
-            ((e.target as HTMLButtonElement).style.backgroundColor = "#81b64c")
-          }
+          className="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-md text-xs font-bold text-white bg-[#81b64c] hover:bg-[#95cc5c] shadow-[0_3px_0_#4e7837] active:translate-y-[2px] active:shadow-[0_1px_0_#4e7837] transition-all cursor-pointer"
         >
           Start Review
         </button>

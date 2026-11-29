@@ -397,7 +397,7 @@ export default function ReviewPanel({
                     }
 
                     return (
-                      <div className="bg-[#302e2b] border border-[#3c3a37] rounded-md px-3 py-2">
+                      <div key={currentPly} className="bg-[#302e2b] border border-white/[0.08] rounded-md px-3 py-2 animate-coach-fade-in">
                         {/* Header row: Coach avatar + Badge + Headline + Eval pill */}
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0">
@@ -416,7 +416,7 @@ export default function ReviewPanel({
                             </span>
                           </div>
 
-                          <span className="px-1.5 py-0.5 rounded bg-[#24221f] border border-[#3c3a37] text-[11px] font-mono font-semibold text-neutral-300 shrink-0">
+                          <span className="px-1.5 py-0.5 rounded bg-[#24221f] border border-[#3c3a37] text-[11px] font-mono font-semibold text-neutral-300 shrink-0 tabular-nums">
                             {evalText}
                           </span>
                         </div>
@@ -479,14 +479,7 @@ export default function ReviewPanel({
                   <button
                     type="button"
                     onClick={onStartAnalysis}
-                    className="w-full flex items-center justify-center gap-2 py-1.5 px-3 rounded text-xs font-semibold text-white transition-colors cursor-pointer"
-                    style={{ backgroundColor: "#81b64c" }}
-                    onMouseOver={(e) =>
-                      ((e.target as HTMLButtonElement).style.backgroundColor = "#95cc5c")
-                    }
-                    onMouseOut={(e) =>
-                      ((e.target as HTMLButtonElement).style.backgroundColor = "#81b64c")
-                    }
+                    className="w-full flex items-center justify-center gap-2 py-1.5 px-3 rounded text-xs font-semibold text-white bg-[#81b64c] hover:bg-[#95cc5c] shadow-[0_3px_0_#4e7837] active:translate-y-[2px] active:shadow-[0_1px_0_#4e7837] transition-all cursor-pointer"
                   >
                     <Cpu size={14} />
                     Analyze Game (Stockfish 19 MultiPV 2)
@@ -513,7 +506,7 @@ export default function ReviewPanel({
                     {/* Progress track */}
                     <div className="h-1.5 w-full bg-[#302e2b] rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-[#81b64c] transition-all duration-150"
+                        className="h-full bg-[#81b64c] transition-all duration-500 ease-out"
                         style={{
                           width: `${Math.round(
                             (analysisProgress.completed / analysisProgress.total) * 100

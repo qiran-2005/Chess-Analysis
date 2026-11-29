@@ -115,6 +115,7 @@ export default function MobileCoachCard({
           aria-hidden="true"
         />
 
+        <div key={`${currentPly}-${previewMode}-${showStepIndex}`} className="animate-coach-fade-in">
         {!parsedGame ? (
           <div className="relative flex items-center justify-between gap-2">
             <div className="min-w-0">
@@ -140,7 +141,7 @@ export default function MobileCoachCard({
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-[#81b64c]" />
                 Reviewing game...
               </span>
-              <span className="bg-[#eceae6] text-[#262421] font-bold text-xs px-2 py-0.5 rounded">
+              <span className="bg-[#eceae6] text-[#262421] font-bold text-xs px-2 py-0.5 rounded tabular-nums">
                 {pct}%
               </span>
             </div>
@@ -190,7 +191,7 @@ export default function MobileCoachCard({
                     Exit
                   </button>
                 )}
-                <span className="bg-[#eceae6] text-[#262421] font-bold text-xs px-2 py-0.5 rounded">
+                <span className="bg-[#eceae6] text-[#262421] font-bold text-xs px-2 py-0.5 rounded tabular-nums">
                   {evalLabel}
                 </span>
               </div>
@@ -205,13 +206,14 @@ export default function MobileCoachCard({
               <span className="text-xs font-extrabold text-[#262421] truncate">
                 Follow-up Line
               </span>
-              <span className="bg-[#eceae6] text-[#262421] font-bold text-xs px-2 py-0.5 rounded shrink-0">
+              <span className="bg-[#eceae6] text-[#262421] font-bold text-xs px-2 py-0.5 rounded shrink-0 tabular-nums">
                 {evalLabel}
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-1">
               {continuationSteps.map((step, idx) => {
-                const isActiveStep = idx + 1 === showStepIndex;
+                const isPlayedStep = idx === showStepIndex - 1;
+                const isUpcomingStep = idx === showStepIndex;
                 const label =
                   step.color === "w"
                     ? `${step.moveNumber}. ${step.san}`
@@ -224,8 +226,10 @@ export default function MobileCoachCard({
                     type="button"
                     onClick={() => onSelectShowStep(idx + 1)}
                     className={`px-1.5 py-0.5 rounded text-[11px] font-semibold leading-tight transition cursor-pointer ${
-                      isActiveStep
+                      isPlayedStep
                         ? "bg-[#81b64c] text-white font-bold shadow-xs"
+                        : isUpcomingStep
+                        ? "bg-[#eceae6] text-[#262421] ring-2 ring-[#f59e0b]/80 font-bold"
                         : "bg-[#eceae6] text-[#262421] hover:bg-[#dedbd4]"
                     }`}
                   >
@@ -249,7 +253,7 @@ export default function MobileCoachCard({
                   {bestSan ? `Best Move: ${bestSan}` : "Best Move"}
                 </span>
               </div>
-              <span className="bg-[#eceae6] text-[#262421] font-bold text-xs px-2 py-0.5 rounded shrink-0">
+              <span className="bg-[#eceae6] text-[#262421] font-bold text-xs px-2 py-0.5 rounded shrink-0 tabular-nums">
                 {evalLabel}
               </span>
             </div>
@@ -265,7 +269,7 @@ export default function MobileCoachCard({
               <span className="text-xs font-extrabold text-[#262421] truncate">
                 Starting Position
               </span>
-              <span className="bg-[#eceae6] text-[#262421] font-bold text-xs px-2 py-0.5 rounded shrink-0">
+              <span className="bg-[#eceae6] text-[#262421] font-bold text-xs px-2 py-0.5 rounded shrink-0 tabular-nums">
                 {evalLabel}
               </span>
             </div>
@@ -300,7 +304,7 @@ export default function MobileCoachCard({
                     Retry
                   </button>
                 )}
-                <span className="bg-[#eceae6] text-[#262421] font-bold text-xs px-2 py-0.5 rounded">
+                <span className="bg-[#eceae6] text-[#262421] font-bold text-xs px-2 py-0.5 rounded tabular-nums">
                   {evalLabel}
                 </span>
               </div>
@@ -310,6 +314,7 @@ export default function MobileCoachCard({
             </p>
           </div>
         )}
+        </div>
       </div>
     </div>
   );

@@ -318,13 +318,13 @@ export default function GameImporter({
 
   return (
     <div
-      className="fixed inset-0 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-in fade-in duration-150"
+      className="fixed inset-0 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4 z-50"
       onClick={(e) => {
         if (e.target === e.currentTarget && !isBatchRunning) handleClose();
       }}
     >
       <div
-        className="w-[95vw] max-w-lg max-h-[90dvh] rounded-lg border shadow-2xl flex flex-col overflow-hidden"
+        className="w-[95vw] max-w-lg max-h-[90dvh] rounded-lg border shadow-2xl flex flex-col overflow-hidden animate-modal-in"
         style={{
           backgroundColor: "#262421",
           borderColor: "#3c3a37",
@@ -724,14 +724,7 @@ export default function GameImporter({
                 <button
                   type="button"
                   onClick={handleLoadPgn}
-                  className="px-4 py-1.5 rounded text-xs font-semibold text-white transition-colors cursor-pointer"
-                  style={{ backgroundColor: "#81b64c" }}
-                  onMouseOver={(e) =>
-                    ((e.target as HTMLButtonElement).style.backgroundColor = "#95cc5c")
-                  }
-                  onMouseOut={(e) =>
-                    ((e.target as HTMLButtonElement).style.backgroundColor = "#81b64c")
-                  }
+                  className="px-4 py-1.5 rounded text-xs font-semibold text-white bg-[#81b64c] hover:bg-[#95cc5c] shadow-[0_3px_0_#4e7837] active:translate-y-[2px] active:shadow-[0_1px_0_#4e7837] transition-all cursor-pointer"
                 >
                   Load Game
                 </button>

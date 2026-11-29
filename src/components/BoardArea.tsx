@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Chess } from "chess.js";
 import { Chessboard } from "react-chessboard";
 import {
   ArrowUpDown,
@@ -168,16 +169,36 @@ export default function BoardArea({
     setSelectedSquare(null);
   };
 
-  // Move highlight for from and to squares (or selected tap-to-move square in Retry Mode)
+  // Move highlight for from and to squares (or selected tap-to-move square + legal dots in Retry Mode)
   const squareStyles = useMemo(() => {
     if (isRetryActive) {
-      return activeSelectedSquare
-        ? {
-            [activeSelectedSquare]: {
-              backgroundColor: "rgba(255, 255, 51, 0.45)",
-            },
-          }
-        : undefined;
+      if (!activeSelectedSquare) return undefined;
+      const styles: Record<string, React.CSSProperties> = {
+        [activeSelectedSquare]: {
+          backgroundColor: "rgba(255, 255, 51, 0.45)",
+        },
+      };
+      try {
+        const chess = new Chess(displayFen);
+        const moves = chess.moves({
+          square: activeSelectedSquare as Parameters<Chess["moves"]>[0]["square"],
+          verbose: true,
+        });
+        for (const m of moves) {
+          styles[m.to] = m.captured
+            ? {
+                background:
+                  "radial-gradient(circle, transparent 58%, rgba(0, 0, 0, 0.24) 60%, rgba(0, 0, 0, 0.24) 74%, transparent 76%)",
+              }
+            : {
+                background:
+                  "radial-gradient(circle, rgba(0, 0, 0, 0.22) 22%, transparent 24%)",
+              };
+        }
+      } catch {
+        // Ignore invalid FEN in retry preview
+      }
+      return styles;
     }
     if (!lastMove) return undefined;
     const classification = currentMove?.classification;
@@ -189,7 +210,7 @@ export default function BoardArea({
       [lastMove.from]: { backgroundColor: highlightColor },
       [lastMove.to]: { backgroundColor: highlightColor },
     };
-  }, [isRetryActive, activeSelectedSquare, lastMove, currentMove]);
+  }, [isRetryActive, activeSelectedSquare, displayFen, lastMove, currentMove]);
 
   // Best-move arrow for inaccuracy / mistake / miss / blunder, or explicit preview arrows
   const arrows = useMemo(() => {
@@ -298,7 +319,7 @@ export default function BoardArea({
         >
           {/* White fill bar with smooth height transition */}
           <div
-            className="w-full transition-[height] duration-300 ease-out"
+            className="w-full transition-[height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
             style={{
               backgroundColor: "#ffffff",
               height: `${whitePercent}%`,
@@ -307,7 +328,7 @@ export default function BoardArea({
 
           {/* Dynamic score label */}
           <span
-            className={`absolute ${labelPosition} left-0 right-0 text-center text-[10px] font-bold ${labelTextColor} leading-none select-none z-10 font-mono`}
+            className={`absolute ${labelPosition} left-0 right-0 text-center text-[10px] font-bold ${labelTextColor} leading-none select-none z-10 font-mono tabular-nums`}
           >
             {scoreLabel}
           </span>
@@ -315,8 +336,15 @@ export default function BoardArea({
 
         {/* Chessboard + On-Board Classification Badge Overlay */}
         <div
-          className={`flex-1 aspect-square min-w-0 relative ${
+          className={`flex-1 aspect-square min-w-0 relative rounded-sm transition-shadow duration-300 ${
             allowDragging ? "touch-none" : ""
+          } ${
+            isRetryActive && retryState?.status === "wrong"
+              ? "animate-retry-shake"
+              : isRetryActive &&
+                (retryState?.status === "correct" || retryState?.status === "close")
+              ? "ring-2 ring-[#81b64c] shadow-[0_0_16px_rgba(129,182,76,0.35)]"
+              : ""
           }`}
         >
           <Chessboard
@@ -335,13 +363,18 @@ export default function BoardArea({
                 : undefined,
               darkSquareStyle: { backgroundColor: "#769656" },
               lightSquareStyle: { backgroundColor: "#eeeed2" },
-              animationDurationInMs: 200,
+              animationDurationInMs: 180,
             }}
           />
 
           {badgeOverlay && (
             <div
-              className="absolute pointer-events-none z-30 w-5 h-5 sm:w-7 sm:h-7 rounded-full border-2 border-white shadow-md flex items-center justify-center text-white font-extrabold text-[10px] sm:text-xs font-mono leading-none select-none"
+              key={`${currentMove?.ply}-${currentMove?.classification}`}
+              className={`absolute pointer-events-none z-30 w-5 h-5 sm:w-7 sm:h-7 rounded-full border-2 border-white shadow-lg flex items-center justify-center text-white font-extrabold text-[10px] sm:text-xs font-mono leading-none select-none animate-badge-pop ${
+                currentMove?.classification === "brilliant"
+                  ? "animate-brilliant-glow"
+                  : ""
+              }`}
               style={{
                 backgroundColor: badgeOverlay.meta.color,
                 left: badgeOverlay.left,

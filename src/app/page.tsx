@@ -94,13 +94,11 @@ export default function HomePage() {
   const [activeView, setActiveView] = useState<"review" | "insights">("review");
   const [mobilePreviewMode, setMobilePreviewMode] = useState<"none" | "best" | "show">("none");
   const [showStepIndex, setShowStepIndex] = useState(0);
-  const [isShowAutoPlaying, setIsShowAutoPlaying] = useState(false);
   const [userColor, setUserColor] = useState<"w" | "b" | undefined>(undefined);
 
   const resetMobilePreview = useCallback(() => {
     setMobilePreviewMode("none");
     setShowStepIndex(0);
-    setIsShowAutoPlaying(false);
   }, []);
 
   // Engine evaluation & Math Core state
@@ -689,31 +687,10 @@ export default function HomePage() {
     }
   }, [currentMove]);
 
-  // Auto-play 800ms timer for mobile "Show" continuation line
-  useEffect(() => {
-    if (mobilePreviewMode !== "show" || !isShowAutoPlaying) return;
-    if (showStepIndex >= continuationSteps.length) return;
-
-    const timer = window.setTimeout(() => {
-      const nextIdx = showStepIndex + 1;
-      const step = continuationSteps[nextIdx - 1];
-      if (step) {
-        playSound(getSoundForMove({ san: step.san }, step.san.endsWith("#")));
-      }
-      setShowStepIndex(nextIdx);
-      if (nextIdx >= continuationSteps.length) {
-        setIsShowAutoPlaying(false);
-      }
-    }, 800);
-
-    return () => window.clearTimeout(timer);
-  }, [mobilePreviewMode, isShowAutoPlaying, showStepIndex, continuationSteps]);
-
   const handleToggleMobileBest = () => {
     if (!currentMove) return;
     if (retryState?.active) setRetryState(null);
     setShowStepIndex(0);
-    setIsShowAutoPlaying(false);
     setMobilePreviewMode((prev) => (prev === "best" ? "none" : "best"));
   };
 
@@ -724,36 +701,25 @@ export default function HomePage() {
       resetMobilePreview();
       return;
     }
-    const firstStep = continuationSteps[0];
-    if (firstStep) {
-      playSound(getSoundForMove({ san: firstStep.san }, firstStep.san.endsWith("#")));
-    }
     setMobilePreviewMode("show");
-    setShowStepIndex(1);
-    setIsShowAutoPlaying(continuationSteps.length > 1);
+    setShowStepIndex(0);
   };
 
   const handleSelectShowStep = (stepIndex: number) => {
-    setIsShowAutoPlaying(false);
     setShowStepIndex(stepIndex);
-    const step = continuationSteps[stepIndex - 1];
-    if (step) {
-      playSound(getSoundForMove({ san: step.san }, step.san.endsWith("#")));
+    if (stepIndex > 0) {
+      const step = continuationSteps[stepIndex - 1];
+      if (step) {
+        playSound(getSoundForMove({ san: step.san }, step.san.endsWith("#")));
+      }
     }
   };
 
   const handleMobilePrev = () => {
     if (mobilePreviewMode === "show") {
-      setIsShowAutoPlaying(false);
-      if (showStepIndex > 1) {
+      if (showStepIndex > 0) {
         const prevIdx = showStepIndex - 1;
-        const step = continuationSteps[prevIdx - 1];
-        if (step) {
-          playSound(getSoundForMove({ san: step.san }, step.san.endsWith("#")));
-        }
         setShowStepIndex(prevIdx);
-      } else {
-        resetMobilePreview();
       }
       return;
     }
@@ -762,7 +728,6 @@ export default function HomePage() {
 
   const handleMobileNext = () => {
     if (mobilePreviewMode === "show") {
-      setIsShowAutoPlaying(false);
       if (showStepIndex < continuationSteps.length) {
         const nextIdx = showStepIndex + 1;
         const step = continuationSteps[nextIdx - 1];
@@ -783,6 +748,11 @@ export default function HomePage() {
       ? continuationSteps[showStepIndex - 1] ?? null
       : null;
 
+  const nextShowStep =
+    mobilePreviewMode === "show" && showStepIndex < continuationSteps.length
+      ? continuationSteps[showStepIndex] ?? null
+      : null;
+
   const mobileBoardFen =
     mobilePreviewMode === "best" && currentMove
       ? currentMove.fenBefore
@@ -797,10 +767,10 @@ export default function HomePage() {
       ? { from: activeShowStep.from, to: activeShowStep.to }
       : lastMove;
 
-  const mobilePreviewArrow = activeShowStep
+  const mobilePreviewArrow = nextShowStep
     ? {
-        from: activeShowStep.from,
-        to: activeShowStep.to,
+        from: nextShowStep.from,
+        to: nextShowStep.to,
         color: "rgba(245, 158, 11, 0.88)",
       }
     : null;
@@ -838,9 +808,9 @@ export default function HomePage() {
                   type="button"
                   onClick={() => handleDepthChange(preset.value)}
                   title={preset.description}
-                  className={`min-h-[36px] sm:min-h-0 px-2 py-1 rounded text-[11px] font-semibold transition-colors cursor-pointer ${
+                  className={`min-h-[36px] sm:min-h-0 px-2 py-1 rounded text-[11px] font-semibold transition-all cursor-pointer tabular-nums ${
                     isActive
-                      ? "bg-[#3c3a37] text-white border border-[#81b64c]/60"
+                      ? "bg-[#3c3a37] text-white shadow-sm border border-[#81b64c]/60"
                       : "text-neutral-400 hover:text-neutral-200 border border-transparent"
                   }`}
                 >
@@ -893,7 +863,8 @@ export default function HomePage() {
           >
             <BarChart3 size={14} className="text-[#81b64c]" />
             <span>
-              <span className="hidden sm:inline">Insights </span>({savedInsights.length})
+              <span className="hidden sm:inline">Insights </span>
+              <span className="tabular-nums">({savedInsights.length})</span>
             </span>
           </button>
           <button
@@ -913,9 +884,9 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={() => setPanelMode("summary")}
-                className={`px-2.5 py-1 rounded-md text-xs font-semibold transition cursor-pointer ${
+                className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                   panelMode === "summary"
-                    ? "bg-[#3c3a37] text-white"
+                    ? "bg-[#3c3a37] text-white shadow-sm"
                     : "text-[#8b8987] hover:text-white"
                 }`}
               >
@@ -924,9 +895,9 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={() => setPanelMode("review")}
-                className={`px-2.5 py-1 rounded-md text-xs font-semibold transition cursor-pointer ${
+                className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                   panelMode === "review"
-                    ? "bg-[#3c3a37] text-white"
+                    ? "bg-[#3c3a37] text-white shadow-sm"
                     : "text-[#8b8987] hover:text-white"
                 }`}
               >
@@ -1089,12 +1060,12 @@ export default function HomePage() {
                   onNext={handleMobileNext}
                   canGoPrev={
                     mobilePreviewMode === "show"
-                      ? true
+                      ? showStepIndex > 0
                       : Boolean(parsedGame && currentPly > 0)
                   }
                   canGoNext={
                     mobilePreviewMode === "show"
-                      ? true
+                      ? showStepIndex < continuationSteps.length
                       : Boolean(parsedGame && currentPly < totalPlies)
                   }
                 />
@@ -1154,9 +1125,15 @@ export default function HomePage() {
                       }
                       handleSelectPly(Math.min(totalPlies, currentPly + 1));
                     }}
-                    className="flex-1 h-12 rounded-xl bg-[#81b64c] hover:bg-[#95c85c] active:scale-[0.98] text-white font-extrabold text-base shadow-[0_3px_0_#4e7837] transition flex items-center justify-center cursor-pointer"
+                    className="flex-1 h-12 rounded-xl bg-[#81b64c] hover:bg-[#95c85c] active:translate-y-[2px] active:shadow-[0_1px_0_#4e7837] text-white font-extrabold text-base shadow-[0_3px_0_#4e7837] transition-all flex items-center justify-center cursor-pointer"
                   >
-                    {isOnFinalPlyWithAnalysis ? "Summary" : "Next"}
+                    {mobilePreviewMode === "show"
+                      ? showStepIndex >= continuationSteps.length
+                        ? "Back to Game"
+                        : "Next"
+                      : isOnFinalPlyWithAnalysis
+                      ? "Summary"
+                      : "Next"}
                   </button>
                 </div>
               </>
